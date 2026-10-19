@@ -1,0 +1,19 @@
+DEFERRED
+- 19 October 2026 | #1 | Desktop notifications and reminders, including a daily logging reminder. | Next priority after the rebuild. Needs autostart or a tray icon to fire while the app is closed.
+- 19 October 2026 | #1 | Budgeting: a monthly plan and limits. | Deferred so the tracking habit comes first.
+- 19 October 2026 | #1 | A budget month that starts on payday instead of the 1st. | Goes with budgeting.
+- 19 October 2026 | #1 | AI image classification of receipts. | A planned upgrade.
+- 19 October 2026 | #1 | Packaging and installing Zaimu on a second machine, with its own data. | Needs its own issue.
+- 19 October 2026 | #1 | Special savings account types, such as retirement savings that cannot fund wishes or burns. | All savings count as spendable for now.
+OUT OF SCOPE
+- 19 October 2026 | #1 | Desktop notifications and reminders. | Deferred, next priority.
+- 19 October 2026 | #1 | Budgeting and a payday-based month. | Deferred.
+- 19 October 2026 | #1 | AI receipt scanning. | Deferred.
+- 19 October 2026 | #1 | Sync between machines, and packaging for a second machine. | Single-machine desktop app.
+- 19 October 2026 | #1 | Bank statement import. | Entries are typed by hand.
+- 19 October 2026 | #1 | Currencies other than rands. | Rands only.
+- 19 October 2026 | #1 | Special savings account types. | Deferred.
+- 19 October 2026 | #1 | A 6-month spending chart. | The overview chart shows this month only.
+- 19 October 2026 | #1 | A "Later" list for wishes beyond the three active ones. | The three-wish limit is deliberate.
+DECISIONS
+NOTES
