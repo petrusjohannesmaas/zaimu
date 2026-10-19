@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EntryForm from './components/EntryForm.svelte';
   import Sidebar from './components/Sidebar.svelte';
   import Entries from './pages/entries/Entries.svelte';
   import Overview from './pages/overview/Overview.svelte';
@@ -7,7 +8,18 @@
   import type { Page } from '$lib/pages';
 
   let page = $state<Page>('overview');
+  let entryFormOpen = $state(false);
+
+  // Ctrl+N opens the entry form on any page.
+  function onKeydown(event: KeyboardEvent) {
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'n') {
+      event.preventDefault();
+      entryFormOpen = true;
+    }
+  }
 </script>
+
+<svelte:window onkeydown={onKeydown} />
 
 <div class="flex h-screen w-screen overflow-hidden bg-[var(--accent-bg)]" data-testid="app-shell">
   <Sidebar {page} onnavigate={(next) => (page = next)} />
@@ -25,3 +37,7 @@
     </div>
   </main>
 </div>
+
+{#if entryFormOpen}
+  <EntryForm bind:open={entryFormOpen} />
+{/if}

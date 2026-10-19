@@ -1,6 +1,8 @@
+pub mod categories;
 pub mod clock;
 pub mod commands;
 pub mod db;
+pub mod entries;
 pub mod error;
 pub mod paths;
 
@@ -28,6 +30,11 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::list_entries,
+            commands::add_entry,
+            commands::update_entry,
+            commands::delete_entry,
+            commands::list_categories,
             #[cfg(feature = "wdio")]
             commands::e2e_set_today,
             #[cfg(feature = "wdio")]

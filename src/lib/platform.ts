@@ -7,16 +7,25 @@ const store = new LazyStore(import.meta.env.VITE_E2E ? 'settings.e2e.json' : 'se
   autoSave: false,
 });
 
-export type SavedSettings = { theme?: unknown; accent?: unknown };
+export type SavedSettings = { theme?: unknown; accent?: unknown; lastCategoryId?: unknown };
 
 export async function loadSettings(): Promise<SavedSettings> {
-  const [theme, accent] = await Promise.all([store.get('theme'), store.get('accent')]);
-  return { theme, accent };
+  const [theme, accent, lastCategoryId] = await Promise.all([
+    store.get('theme'),
+    store.get('accent'),
+    store.get('lastCategoryId'),
+  ]);
+  return { theme, accent, lastCategoryId };
 }
 
-export async function saveSettings(values: { theme: string; accent: string }): Promise<void> {
+export async function saveSettings(values: {
+  theme: string;
+  accent: string;
+  lastCategoryId: number | null;
+}): Promise<void> {
   await store.set('theme', values.theme);
   await store.set('accent', values.accent);
+  await store.set('lastCategoryId', values.lastCategoryId);
   await store.save();
 }
 

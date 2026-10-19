@@ -12,6 +12,7 @@ import { loadSettings, saveSettings } from './platform';
 
 let theme = $state<ThemePreference>(DEFAULT_THEME);
 let accent = $state<AccentId>(DEFAULT_ACCENT);
+let lastCategoryId = $state<number | null>(null);
 let systemPrefersDark = $state(false);
 let watched = false;
 
@@ -43,7 +44,7 @@ function watchSystem() {
 let saving: Promise<void> = Promise.resolve();
 
 function save() {
-  const values = { theme, accent };
+  const values = { theme, accent, lastCategoryId };
   saving = saving.catch((error: unknown) => {
     console.error('Could not save settings', error);
   });
@@ -61,6 +62,9 @@ export const settings = {
   get accent() {
     return accent;
   },
+  get lastCategoryId() {
+    return lastCategoryId;
+  },
 
   // Reads the saved settings and applies them. Unknown values fall back to
   // the defaults.
@@ -69,6 +73,10 @@ export const settings = {
     const saved = await loadSettings();
     theme = isThemePreference(saved.theme) ? saved.theme : DEFAULT_THEME;
     accent = isAccentId(saved.accent) ? saved.accent : DEFAULT_ACCENT;
+    lastCategoryId =
+      typeof saved.lastCategoryId === 'number' && Number.isInteger(saved.lastCategoryId)
+        ? saved.lastCategoryId
+        : null;
     apply();
   },
 
@@ -81,6 +89,11 @@ export const settings = {
   setAccent(id: AccentId) {
     accent = id;
     apply();
+    return save();
+  },
+
+  setLastCategoryId(id: number) {
+    lastCategoryId = id;
     return save();
   },
 };

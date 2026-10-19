@@ -54,7 +54,7 @@ describe('settings', () => {
     expect(root.dataset.theme).toBe('dark');
 
     await saved;
-    expect(store.saves.at(-1)).toEqual({ theme: 'dark', accent: 'blue' });
+    expect(store.saves.at(-1)).toEqual({ theme: 'dark', accent: 'blue', lastCategoryId: null });
   });
 
   it('switches the accent immediately and saves it', async () => {
@@ -65,6 +65,18 @@ describe('settings', () => {
     expect(styleVar('--accent-bg')).toBe('#9141ac');
 
     await saved;
-    expect(store.saves.at(-1)).toEqual({ theme: 'system', accent: 'purple' });
+    expect(store.saves.at(-1)).toEqual({ theme: 'system', accent: 'purple', lastCategoryId: null });
+  });
+
+  it('remembers the last-used category, and drops an unknown one', async () => {
+    fakeStore({ lastCategoryId: 7 });
+    await settings.load();
+    expect(settings.lastCategoryId).toBe(7);
+
+    vi.resetModules();
+    ({ settings } = await import('./settings.svelte'));
+    fakeStore({ lastCategoryId: 'many' });
+    await settings.load();
+    expect(settings.lastCategoryId).toBeNull();
   });
 });

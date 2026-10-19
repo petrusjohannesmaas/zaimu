@@ -34,7 +34,14 @@ export async function openAppearance() {
 export async function chooseOption(testid: string, value: string) {
   await browser.execute(
     (id, wanted) => {
-      const select = document.querySelector(`[data-testid="${id}"]`) as HTMLSelectElement | null;
+      let scope: ParentNode = document;
+      if (id.startsWith('entry-')) {
+        const forms = [...document.querySelectorAll<HTMLElement>('[data-testid="entry-form"]')].filter(
+          (form) => form.getClientRects().length > 0,
+        );
+        if (forms.length > 0) scope = forms[forms.length - 1];
+      }
+      const select = scope.querySelector(`[data-testid="${id}"]`) as HTMLSelectElement | null;
       if (!select) throw new Error(`No select called ${id}`);
       select.value = wanted;
       select.dispatchEvent(new Event('change', { bubbles: true }));

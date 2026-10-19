@@ -50,6 +50,12 @@ impl From<String> for AppError {
     }
 }
 
+impl From<rusqlite::Error> for AppError {
+    fn from(error: rusqlite::Error) -> Self {
+        Self::storage(error.to_string())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
