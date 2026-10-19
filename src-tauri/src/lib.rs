@@ -1,5 +1,6 @@
 pub mod clock;
 pub mod commands;
+pub mod db;
 pub mod error;
 pub mod paths;
 
@@ -13,13 +14,24 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let paths = paths::resolve(&app.path().app_data_dir()?);
+            let clock = clock::Clock::default();
+            // Before the database is shared, so today's copy is made from the
+            // file the app is about to use.
+            let database = db::Database::open(
+                &paths.data_dir.join("zaimu.db"),
+                &paths.data_dir.join("backups"),
+                clock.today(),
+            );
             app.manage(paths);
-            app.manage(clock::Clock::default());
+            app.manage(clock);
+            app.manage(database);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             #[cfg(feature = "wdio")]
             commands::e2e_set_today,
+            #[cfg(feature = "wdio")]
+            commands::e2e_reset,
         ]);
 
     // Only the e2e builds enable the `wdio` feature, so a normal build has no
