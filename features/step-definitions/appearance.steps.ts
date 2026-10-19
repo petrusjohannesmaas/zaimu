@@ -61,11 +61,11 @@ Then(
 );
 
 When(/^I choose the "([^"]+)" theme$/, async (name: string) => {
-  await $(`[role="group"][aria-label="Theme"] button=${name}`).click();
+  await $('[role="group"][aria-label="Theme"]').$(`//button[normalize-space()="${name}"]`).click();
 });
 
 When(/^I choose the "([^"]+)" accent$/, async (name: string) => {
-  await $(`[role="group"][aria-label="Accent colour"] button[aria-label="${name}"]`).click();
+  await $('[role="group"][aria-label="Accent colour"]').$(`//button[@aria-label="${name}"]`).click();
 });
 
 When('the app restarts', async () => {

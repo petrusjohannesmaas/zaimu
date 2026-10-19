@@ -25,7 +25,28 @@ export async function openPage(name: string) {
 
 export async function openAppearance() {
   await openPage('Settings');
-  await $('nav[aria-label="Settings sections"] button=Appearance').click();
+  await $('nav[aria-label="Settings sections"]').$('//button[normalize-space()="Appearance"]').click();
+}
+
+// A native <select> ignores a WebDriver click on its <option> in WebKitGTK, so
+// set the value and send the change event a real choice sends. Svelte's
+// binding and the app's own handlers both listen for it.
+export async function chooseOption(testid: string, value: string) {
+  await browser.execute(
+    (id, wanted) => {
+      const select = document.querySelector(`[data-testid="${id}"]`) as HTMLSelectElement | null;
+      if (!select) throw new Error(`No select called ${id}`);
+      select.value = wanted;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+    testid,
+    value,
+  );
+}
+
+// The option value of a select, such as "need".
+export async function selectValue(testid: string): Promise<string> {
+  return (await $(`[data-testid="${testid}"]`)).getValue();
 }
 
 // Resolves a CSS colour expression, such as var(--accent-bg), to the rgb()

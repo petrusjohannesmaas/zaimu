@@ -2,7 +2,7 @@ import '@wdio/tauri-service';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { APP_BINARY, RELAUNCHED_PIDS } from './features/step-definitions/app';
+import { APP_BINARY, EMBEDDED_PORT, RELAUNCHED_PIDS } from './features/step-definitions/app';
 
 // A wdio build keeps its database, images and settings under this folder, so a
 // run never touches the real ones. onPrepare creates it in the launcher
@@ -39,7 +39,8 @@ export const config: WebdriverIO.Config = {
   specs: ['./features/**/*.feature'],
   maxInstances: 1,
   capabilities,
-  services: ['@wdio/tauri-service'],
+  // The default 4445 is shared with other Tauri projects' test runs.
+  services: [['@wdio/tauri-service', { embeddedPort: EMBEDDED_PORT }]],
   framework: 'cucumber',
   cucumberOpts: {
     require: ['./features/step-definitions/*.ts'],

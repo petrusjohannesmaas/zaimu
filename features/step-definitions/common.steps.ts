@@ -36,7 +36,7 @@ When(/^I open the "([^"]+)" page$/, async (name: string) => {
 
 When('I open Settings, Appearance', async () => {
   await openPage('Settings');
-  await $('nav[aria-label="Settings sections"] button=Appearance').click();
+  await $('nav[aria-label="Settings sections"]').$('//button[normalize-space()="Appearance"]').click();
 });
 
 Then(/^the "([^"]+)" page is open$/, async (name: string) => {

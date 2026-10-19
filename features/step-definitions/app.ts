@@ -8,7 +8,9 @@ import { join } from 'node:path';
 // that restarts the app launches it again here. wdio.conf.ts stops these
 // processes when the run ends.
 export const APP_BINARY = './src-tauri/target/debug/zaimu';
-export const EMBEDDED_PORT = 4445;
+// A port of its own, so a run never collides with another Tauri app's
+// embedded WebDriver server (Taskflow's default is 4445).
+export const EMBEDDED_PORT = 4655;
 export const RELAUNCHED_PIDS = join(tmpdir(), 'zaimu-e2e-relaunched.pids');
 export const RELAUNCHED_LOG = join(tmpdir(), 'zaimu-e2e-relaunched.log');
 
