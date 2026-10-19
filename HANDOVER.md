@@ -49,8 +49,8 @@ The two Done-when boxes for #2's install were checked after a successful
 
 ### App shell, navigation and theming (#4)
 
-Code is written but the work is not verified. There is a draft commit on the
-branch with `Refs #4`; check `git log` for the hash.
+Code is written but the work is not verified. The draft commit is `387d6b5`
+with `Refs #4`.
 
 What is in place:
 
