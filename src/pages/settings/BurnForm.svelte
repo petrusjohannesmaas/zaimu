@@ -25,6 +25,8 @@
   let note = $state('');
   let error = $state('');
   let saving = $state(false);
+  // True once the burn is stored but the last-used category was not saved.
+  let stored = $state(false);
   let ready = $state(false);
 
   const options = $derived(categoriesFor(categories, 'spent'));
@@ -67,7 +69,16 @@
     return '';
   }
 
+  function messageOf(value: unknown): string {
+    if (value && typeof value === 'object' && 'message' in value) return String(value.message);
+    return String(value);
+  }
+
   async function save() {
+    if (stored) {
+      open = false;
+      return;
+    }
     const problem = validate();
     if (problem) {
       error = problem;
@@ -82,13 +93,21 @@
     };
     saving = true;
     error = '';
+    let result: BurnResult;
     try {
-      const result = await api.addBurn(input);
+      result = await api.addBurn(input);
+    } catch (value) {
+      error = messageOf(value);
+      saving = false;
+      return;
+    }
+    onsaved(result);
+    try {
       await settings.setLastCategoryId(input.categoryId);
-      onsaved(result);
       open = false;
     } catch (value) {
-      error = value && typeof value === 'object' && 'message' in value ? String(value.message) : String(value);
+      stored = true;
+      error = `The burn was saved, but the last-used category could not be remembered. ${messageOf(value)} Press Save to close.`;
     } finally {
       saving = false;
     }

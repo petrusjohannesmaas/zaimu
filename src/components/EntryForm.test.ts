@@ -107,4 +107,28 @@ describe('EntryForm', () => {
     await fireEvent.click(screen.getByTestId('entry-save'));
     expect((await screen.findByTestId('entry-error')).textContent).toContain('after today');
   });
+
+  it('says the last-used category was not remembered when saving the setting fails, and does not store the entry twice', async () => {
+    const calls: string[] = [];
+    const store = fakeStore({}, (cmd) => {
+      calls.push(cmd);
+      return cmd === 'list_categories' ? categories : undefined;
+    });
+    await settings.load();
+    store.failing.save = true;
+    render(EntryForm, { open: true });
+
+    await fireEvent.input(await screen.findByTestId('entry-amount'), { target: { value: '25' } });
+    await fireEvent.click(screen.getByTestId('entry-save'));
+
+    const message = (await screen.findByTestId('entry-error')).textContent ?? '';
+    expect(message).toContain('The entry was saved');
+    expect(message).toContain('last-used category');
+    expect(message).toContain('The disk is full');
+    expect(calls.filter((cmd) => cmd === 'add_entry')).toHaveLength(1);
+
+    // A second press only closes the form.
+    await fireEvent.click(screen.getByTestId('entry-save'));
+    expect(calls.filter((cmd) => cmd === 'add_entry')).toHaveLength(1);
+  });
 });

@@ -37,6 +37,8 @@
   let note = $state(source?.note ?? '');
   let error = $state('');
   let saving = $state(false);
+  // True once the entry is stored but the last-used category was not saved.
+  let stored = $state(false);
   let confirming = $state(false);
   let ready = $state(false);
   let amountInput = $state<HTMLInputElement | null>(null);
@@ -104,6 +106,10 @@
   }
 
   async function save() {
+    if (stored) {
+      open = false;
+      return;
+    }
     const problem = localError();
     if (problem) {
       error = problem;
@@ -122,11 +128,18 @@
     try {
       if (source) await api.updateEntry(source.id, input);
       else await api.addEntry(input);
-      await settings.setLastCategoryId(input.categoryId);
-      entriesStore.changed();
-      open = false;
     } catch (value) {
       error = messageOf(value);
+      saving = false;
+      return;
+    }
+    entriesStore.changed();
+    try {
+      await settings.setLastCategoryId(input.categoryId);
+      open = false;
+    } catch (value) {
+      stored = true;
+      error = `The entry was saved, but the last-used category could not be remembered. ${messageOf(value)} Press Save to close.`;
     } finally {
       saving = false;
     }

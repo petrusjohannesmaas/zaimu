@@ -142,9 +142,11 @@ export const settings = {
     return saveQuietly();
   },
 
+  // Rejects when the save fails, so a form can say the category was not
+  // remembered.
   setLastCategoryId(id: number) {
     lastCategoryId = id;
-    return saveQuietly();
+    return save();
   },
 
   setProfile(next: Profile) {

@@ -396,14 +396,5 @@ pub async fn e2e_reset(
             .save()
             .map_err(|e| AppError::storage(format!("Could not save the settings store: {e}")))?;
     }
-    for path in [
-        paths.data_dir.join("settings.e2e.json"),
-        paths.data_dir.join("settings.json"),
-    ] {
-        if path.exists() {
-            std::fs::remove_file(&path)
-                .map_err(|e| AppError::storage(format!("Could not remove {}: {e}", path.display())))?;
-        }
-    }
     Ok(())
 }

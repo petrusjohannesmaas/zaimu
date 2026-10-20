@@ -22,7 +22,7 @@ const pots: Pots = { generalCents: 60_000, wishFundCents: 40_000 };
 
 function backend(saved: Record<string, unknown> = {}, list: Category[] = categories) {
   const calls: { command: string; args: unknown }[] = [];
-  fakeStore(saved, (command, args) => {
+  const store = fakeStore(saved, (command, args) => {
     calls.push({ command, args });
     if (command === 'list_categories') return list;
     if (command === 'add_burn') {
@@ -36,7 +36,7 @@ function backend(saved: Record<string, unknown> = {}, list: Category[] = categor
     }
     return undefined;
   });
-  return { calls };
+  return { calls, store };
 }
 
 describe('BurnForm', () => {
@@ -84,5 +84,24 @@ describe('BurnForm', () => {
 
     const select = (await screen.findByTestId('burn-envelope')) as HTMLSelectElement;
     await waitFor(() => expect(select.value).toBe('surprise'));
+  });
+
+  it('says the last-used category was not remembered when saving the setting fails', async () => {
+    const { calls, store } = backend();
+    store.failing.save = true;
+    const onsaved = vi.fn();
+    render(BurnForm, { open: true, pots, onsaved });
+
+    await fireEvent.input(await screen.findByTestId('burn-amount'), { target: { value: '500' } });
+    await fireEvent.click(screen.getByTestId('burn-save'));
+
+    const message = (await screen.findByTestId('burn-error')).textContent ?? '';
+    expect(message).toContain('The burn was saved');
+    expect(message).toContain('last-used category');
+    expect(message).toContain('The disk is full');
+    expect(onsaved).toHaveBeenCalledTimes(1);
+
+    await fireEvent.click(screen.getByTestId('burn-save'));
+    expect(calls.filter((call) => call.command === 'add_burn')).toHaveLength(1);
   });
 });
