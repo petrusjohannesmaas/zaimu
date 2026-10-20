@@ -123,7 +123,7 @@ Wish images and the profile photo come in by pasting, dropping a file, or the op
 
 ## End-to-end overrides
 
-A build with the `wdio` cargo feature reads `ZAIMU_E2E_DIR`. When it is set, the database, images, backups and settings live in that folder. The same build adds `e2e_set_today(date)`, which sets the date the clock returns, and `e2e_reset`, which empties every table and reseeds the categories, and `e2e_add_wish`, which inserts an active wish before the wishlist has a screen. A normal build ignores all three.
+A build with the `wdio` cargo feature reads `ZAIMU_E2E_DIR`. When it is set, the database, images, backups and settings live in that folder. The same build adds `e2e_set_today(date)`, which sets the date the clock returns, and `e2e_reset`, which empties every table and reseeds the categories. A normal build ignores both.
 
 ## Tests
 

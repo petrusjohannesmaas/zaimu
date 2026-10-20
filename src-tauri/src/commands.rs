@@ -9,6 +9,7 @@ use crate::error::AppError;
 use crate::overview::{self, MonthSummary};
 use crate::savings::{self, BurnInput, BurnResult, Pots, RebalancePreview, RebalanceResult};
 use crate::tithing::{self, TithingSummary};
+use crate::wishes::{self, Wish, WishInput};
 #[cfg(feature = "wdio")]
 use tauri::Manager;
 use tauri::State;
@@ -89,6 +90,40 @@ pub async fn rebalance(
     database.with(|connection| savings::rebalance(connection, clock.today()))
 }
 
+/// The active wishes in priority order, each with its share of the wish fund.
+#[tauri::command]
+pub async fn list_wishes(database: State<'_, Database>, clock: State<'_, Clock>) -> Result<Vec<Wish>, AppError> {
+    database.with(|connection| wishes::list_wishes(connection, clock.today()))
+}
+
+/// Adds an active wish and returns its id.
+#[tauri::command]
+pub async fn add_wish(
+    input: WishInput,
+    database: State<'_, Database>,
+    clock: State<'_, Clock>,
+) -> Result<i64, AppError> {
+    database.with(|connection| wishes::add_wish(connection, &input, clock.today()))
+}
+
+/// Changes a wish's title, price, link and note.
+#[tauri::command]
+pub async fn update_wish(id: i64, input: WishInput, database: State<'_, Database>) -> Result<(), AppError> {
+    database.with(|connection| wishes::update_wish(connection, id, &input))
+}
+
+/// Puts the active wishes in the given order.
+#[tauri::command]
+pub async fn reorder_wishes(ids: Vec<i64>, database: State<'_, Database>) -> Result<(), AppError> {
+    database.with(|connection| wishes::reorder_wishes(connection, &ids))
+}
+
+/// Removes an active wish, leaving its money to the wishes after it.
+#[tauri::command]
+pub async fn delete_wish(id: i64, database: State<'_, Database>) -> Result<(), AppError> {
+    database.with(|connection| wishes::delete_wish(connection, id))
+}
+
 /// Every category, spending first.
 #[tauri::command]
 pub async fn list_categories(database: State<'_, Database>) -> Result<Vec<Category>, AppError> {
@@ -138,20 +173,6 @@ pub async fn e2e_set_today(date: Option<String>, clock: State<'_, Clock>) -> Res
         .transpose()?;
     clock.set_today(date);
     Ok(())
-}
-
-/// Adds an active wish for a scenario that needs one before the wishlist has
-/// a screen. Only a `wdio` build has this command.
-#[cfg(feature = "wdio")]
-#[tauri::command]
-pub async fn e2e_add_wish(
-    title: String,
-    price_cents: i64,
-    position: i64,
-    database: State<'_, Database>,
-    clock: State<'_, Clock>,
-) -> Result<i64, AppError> {
-    database.with(|connection| crate::wishes::insert_for_e2e(connection, &title, price_cents, position, clock.today()))
 }
 
 /// Empties every table and reseeds the categories, before each end-to-end

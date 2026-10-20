@@ -89,10 +89,6 @@ Given(/^a burn of "([^"]+)" for "([^"]+)" with the note "([^"]+)"$/, async (amou
   await addBurn(amount, category, note);
 });
 
-Given(/^a wish called "([^"]+)" costing "([^"]+)"$/, async (title: string, price: string) => {
-  await backend('e2e_add_wish', { title, priceCents: cents(price), position: 1 });
-});
-
 When('I open Settings, Savings', async () => {
   await openSavings();
 });

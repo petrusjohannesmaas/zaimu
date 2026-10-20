@@ -102,6 +102,26 @@ export type WishRef = {
   title: string;
 };
 
+export type Wish = {
+  id: number;
+  title: string;
+  priceCents: number;
+  url: string;
+  note: string;
+  position: number;
+  createdOn: string;
+  image: string | null;
+  allocatedCents: number;
+  daysOnList: number;
+};
+
+export type WishInput = {
+  title: string;
+  priceCents: number;
+  url: string;
+  note: string;
+};
+
 export type BurnInput = {
   date: string;
   envelope: Envelope | null;
@@ -148,6 +168,11 @@ export const api = {
   addBurn: (input: BurnInput) => call<BurnResult>('add_burn', { input }),
   rebalancePreview: () => call<RebalancePreview>('rebalance_preview'),
   rebalance: () => call<RebalanceResult>('rebalance'),
+  listWishes: () => call<Wish[]>('list_wishes'),
+  addWish: (input: WishInput) => call<number>('add_wish', { input }),
+  updateWish: (id: number, input: WishInput) => call<void>('update_wish', { id, input }),
+  reorderWishes: (ids: number[]) => call<void>('reorder_wishes', { ids }),
+  deleteWish: (id: number) => call<void>('delete_wish', { id }),
   listCategories: () => call<Category[]>('list_categories'),
   addCategory: (input: CategoryInput) => call<number>('add_category', { input }),
   updateCategory: (id: number, input: CategoryInput) => call<void>('update_category', { id, input }),

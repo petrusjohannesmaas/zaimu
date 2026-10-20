@@ -44,6 +44,11 @@ pub fn run() {
             commands::add_burn,
             commands::rebalance_preview,
             commands::rebalance,
+            commands::list_wishes,
+            commands::add_wish,
+            commands::update_wish,
+            commands::reorder_wishes,
+            commands::delete_wish,
             commands::list_categories,
             commands::add_category,
             commands::update_category,
@@ -52,8 +57,6 @@ pub fn run() {
             commands::delete_category,
             #[cfg(feature = "wdio")]
             commands::e2e_set_today,
-            #[cfg(feature = "wdio")]
-            commands::e2e_add_wish,
             #[cfg(feature = "wdio")]
             commands::e2e_reset,
         ]);
