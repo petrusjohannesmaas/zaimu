@@ -18,6 +18,10 @@ use crate::error::AppError;
 /// The longest side of the kept original, in pixels.
 pub const MAX_LONG_SIDE: u32 = 1_600;
 
+/// The smallest crop, as a share of the shorter side. `src/lib/crop.ts`
+/// mirrors this value as `MIN_CROP_SHARE`.
+pub const MIN_CROP_SHARE: f64 = 0.1;
+
 /// The side of a thumbnail, in pixels.
 pub const THUMB_SIDE: u32 = 512;
 
@@ -226,6 +230,12 @@ fn crop_pixels(crop: Crop, width: u32, height: u32) -> Result<(u32, u32, u32), A
     if crop.x < 0.0 || crop.y < 0.0 || crop.size <= 0.0 || crop.size > 1.0 {
         return Err(AppError::invalid("The crop is outside the image"));
     }
+    if crop.size < MIN_CROP_SHARE {
+        return Err(AppError::invalid(format!(
+            "The crop is too small. Choose at least {}% of the image's shorter side",
+            (MIN_CROP_SHARE * 100.0).round()
+        )));
+    }
     let short = width.min(height) as f64;
     let left = crop.x * width as f64;
     let top = crop.y * height as f64;
@@ -383,6 +393,21 @@ mod tests {
         store(dir.path(), 7, &prepared.data, default_crop(800, 600)).unwrap();
         let error = recrop(dir.path(), 7, Crop { x: -0.1, y: 0.0, size: 0.5 }).unwrap_err();
         assert!(error.message.contains("outside the image"), "{}", error.message);
+    }
+
+    #[test]
+    fn refuses_a_crop_below_the_minimum_share() {
+        let dir = tempdir().unwrap();
+        let prepared = prepare(PHOTO_PNG).unwrap();
+
+        let error = store(dir.path(), 7, &prepared.data, Crop { x: 0.0, y: 0.0, size: 0.05 }).unwrap_err();
+        assert_eq!(error.kind, crate::error::ErrorKind::Invalid);
+        assert!(error.message.contains("too small"), "{}", error.message);
+        assert!(!original_path(dir.path(), 7).exists());
+
+        store(dir.path(), 7, &prepared.data, Crop { x: 0.0, y: 0.0, size: MIN_CROP_SHARE }).unwrap();
+        let error = recrop(dir.path(), 7, Crop { x: 0.0, y: 0.0, size: 0.09 }).unwrap_err();
+        assert!(error.message.contains("too small"), "{}", error.message);
     }
 
     #[test]
