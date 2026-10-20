@@ -14,7 +14,7 @@
     type Wish,
   } from '$lib/api';
   import { today } from '$lib/dates';
-  import { ENVELOPES, MAX_AMOUNT_CENTS, MAX_NOTE_LENGTH, categoriesFor } from '$lib/entries';
+  import { SPENDING_ENVELOPES, MAX_AMOUNT_CENTS, MAX_NOTE_LENGTH, categoriesFor } from '$lib/entries';
   import { formatMoney, parseMoney } from '$lib/money';
 
   let {
@@ -130,7 +130,7 @@
               class="border-input bg-transparent h-8 w-full min-w-0 rounded-lg border px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               bind:value={envelope}
             >
-              {#each ENVELOPES as item (item.id)}
+              {#each SPENDING_ENVELOPES as item (item.id)}
                 <option value={item.id}>{item.name}</option>
               {/each}
             </select>

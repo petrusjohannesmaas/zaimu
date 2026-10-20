@@ -160,6 +160,14 @@ Then(/^the burn form says "([^"]+)"$/, async (message: string) => {
   expect(await error.getText()).toContain(message);
 });
 
+Then(/^the burn form does not offer the "([^"]+)" envelope$/, async (envelope: string) => {
+  const values = await browser.execute(() =>
+    [...(document.querySelector('[data-testid="burn-envelope"]') as HTMLSelectElement).options].map((option) => option.value),
+  );
+  expect(values).not.toContain(envelope);
+  expect(values.length).toBeGreaterThan(0);
+});
+
 Then(/^the burn overlay names "([^"]+)"$/, async (title: string) => {
   await browser.waitUntil(async () => (await (await $('[data-testid="burn-lost-wishes"]')).getText()).includes(title), {
     timeout: 10_000,

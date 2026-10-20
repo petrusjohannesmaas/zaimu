@@ -7,7 +7,7 @@
   import { Textarea } from '$lib/components/ui/textarea';
   import { api, type BurnInput, type BurnResult, type Category, type Envelope, type Pots } from '$lib/api';
   import { today } from '$lib/dates';
-  import { ENVELOPES, MAX_AMOUNT_CENTS, MAX_NOTE_LENGTH, categoriesFor, defaultEnvelope } from '$lib/entries';
+  import { SPENDING_ENVELOPES, MAX_AMOUNT_CENTS, MAX_NOTE_LENGTH, categoriesFor, defaultEnvelope } from '$lib/entries';
   import { formatMoney, parseMoney } from '$lib/money';
   import { settings } from '$lib/settings.svelte';
 
@@ -33,20 +33,26 @@
   const fromWish = $derived(Math.max(0, amount - fromGeneral));
   const total = $derived(pots.generalCents + pots.wishFundCents);
 
+  // A burn counts as spending, so a category that defaults to Saving falls back to Surprise.
+  function burnEnvelope(category: Category | undefined): Envelope | null {
+    const preferred = defaultEnvelope(category);
+    return preferred === 'saving' ? 'surprise' : preferred;
+  }
+
   onMount(async () => {
     categories = await api.listCategories();
     if (!open) return;
     const offered = categoriesFor(categories, 'spent');
     const category = offered.find((item) => item.id === settings.lastCategoryId) ?? offered[0];
     categoryId = category?.id ?? null;
-    envelope = defaultEnvelope(category);
+    envelope = burnEnvelope(category);
     ready = true;
   });
 
   function chooseCategory(event: Event) {
     const id = Number((event.currentTarget as HTMLSelectElement).value);
     categoryId = id;
-    envelope = defaultEnvelope(categories.find((item) => item.id === id));
+    envelope = burnEnvelope(categories.find((item) => item.id === id));
   }
 
   function validate(): string {
@@ -144,7 +150,7 @@
             class="border-input h-8 w-full min-w-0 rounded-lg border bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             bind:value={envelope}
           >
-            {#each ENVELOPES as item (item.id)}
+            {#each SPENDING_ENVELOPES as item (item.id)}
               <option value={item.id}>{item.name}</option>
             {/each}
           </select>

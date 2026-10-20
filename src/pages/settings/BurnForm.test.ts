@@ -20,11 +20,11 @@ const categories: Category[] = [
 
 const pots: Pots = { generalCents: 60_000, wishFundCents: 40_000 };
 
-function backend(saved: Record<string, unknown> = {}) {
+function backend(saved: Record<string, unknown> = {}, list: Category[] = categories) {
   const calls: { command: string; args: unknown }[] = [];
   fakeStore(saved, (command, args) => {
     calls.push({ command, args });
-    if (command === 'list_categories') return categories;
+    if (command === 'list_categories') return list;
     if (command === 'add_burn') {
       return {
         entryId: 9,
@@ -68,5 +68,21 @@ describe('BurnForm', () => {
     expect(onsaved.mock.calls[0][0].lostWishes[0].title).toBe('Bicycle');
     const burn = calls.find((call) => call.command === 'add_burn');
     expect(burn?.args).toMatchObject({ input: { amountCents: 50_000, envelope: 'surprise', categoryId: 13 } });
+  });
+
+  it('does not offer the Saving envelope', async () => {
+    backend();
+    render(BurnForm, { open: true, pots, onsaved: () => {} });
+
+    const select = (await screen.findByTestId('burn-envelope')) as HTMLSelectElement;
+    expect([...select.options].map((option) => option.value)).toEqual(['need', 'want', 'surprise']);
+  });
+
+  it('falls back to Surprise when the category defaults to Saving', async () => {
+    backend({}, [{ ...categories[0], defaultEnvelope: 'saving' }]);
+    render(BurnForm, { open: true, pots, onsaved: () => {} });
+
+    const select = (await screen.findByTestId('burn-envelope')) as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe('surprise'));
   });
 });

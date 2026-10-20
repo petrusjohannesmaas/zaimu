@@ -151,9 +151,17 @@ pub fn newly_ready_between(
     Ok(newly_ready(&before_wishes, &after_wishes))
 }
 
+/// Money taken from savings must count as spending, so it cannot go back into
+/// the Saving envelope.
+pub const SAVING_ENVELOPE_REFUSED: &str =
+    "Money taken from savings can't go back into the Saving envelope. Pick another envelope.";
+
 /// Burns money for something that could not wait. General savings go first,
 /// then the wish fund, and a burn above both pots is refused.
 pub fn add_burn(connection: &Connection, input: &BurnInput, today: NaiveDate) -> Result<BurnResult, AppError> {
+    if input.envelope == Some(Envelope::Saving) {
+        return Err(AppError::invalid(SAVING_ENVELOPE_REFUSED));
+    }
     let entry = EntryInput {
         date: input.date.clone(),
         kind: Kind::Spent,
@@ -371,6 +379,18 @@ mod tests {
         assert_eq!(result.from_general_cents, 60_000);
         assert_eq!(result.from_wish_fund_cents, 10_000);
         assert_eq!(pots(&connection).unwrap(), Pots { general_cents: 0, wish_fund_cents: 30_000 });
+    }
+
+    #[test]
+    fn a_burn_cannot_use_the_saving_envelope() {
+        let connection = open_memory();
+        save(&connection, 100_000);
+
+        let mut input = burn(10_000);
+        input.envelope = Some(Envelope::Saving);
+        let error = add_burn(&connection, &input, day()).unwrap_err();
+        assert!(error.message.contains("can't go back into the Saving envelope"), "{}", error.message);
+        assert_eq!(pots(&connection).unwrap(), Pots { general_cents: 60_000, wish_fund_cents: 40_000 });
     }
 
     #[test]

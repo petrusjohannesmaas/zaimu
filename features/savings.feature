@@ -43,6 +43,13 @@ Feature: Savings
     And I save the burn
     Then the burn form says "more than both savings pots"
 
+  Scenario: The burn form does not offer the Saving envelope
+    Given a saving of "100.00"
+    When I open Settings, Savings
+    And I ask to burn savings
+    And I log what the burn paid for
+    Then the burn form does not offer the "saving" envelope
+
   Scenario: Cancelling a burn saves nothing
     Given a saving of "100.00"
     When I open Settings, Savings

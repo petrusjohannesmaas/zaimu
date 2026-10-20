@@ -9,6 +9,9 @@ export const ENVELOPES: { id: Envelope; name: string }[] = [
   { id: 'surprise', name: 'Surprise' },
 ];
 
+/** The envelopes money taken from savings can go into. Saving is left out so it counts as spending. */
+export const SPENDING_ENVELOPES = ENVELOPES.filter((item) => item.id !== 'saving');
+
 export const MAX_AMOUNT_CENTS = 10_000_000_00;
 export const MAX_NOTE_LENGTH = 280;
 

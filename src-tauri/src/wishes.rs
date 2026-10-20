@@ -244,6 +244,9 @@ pub fn buy_wish(
         return Err(AppError::invalid("That wish is not on the list"));
     }
 
+    if input.envelope == Some(Envelope::Saving) {
+        return Err(AppError::invalid(crate::savings::SAVING_ENVELOPE_REFUSED));
+    }
     let entry = EntryInput {
         date: input.date.clone(),
         kind: Kind::Spent,
@@ -634,6 +637,29 @@ mod tests {
         let entries = list_entries(&connection, "2026-10").unwrap();
         assert_eq!(entries[0].wish_id, Some(id));
         assert_eq!(entries[0].amount_cents, 100_000);
+    }
+
+    #[test]
+    fn buying_cannot_use_the_saving_envelope() {
+        let connection = open_memory();
+        save(&connection, 100_000);
+        let id = add(&connection, "Bicycle", 100_000);
+
+        let error = buy_wish(
+            &connection,
+            id,
+            &BuyInput {
+                date: "2026-10-20".to_string(),
+                envelope: Some(Envelope::Saving),
+                category_id: 9,
+                amount_cents: 100_000,
+                note: "Bought".to_string(),
+            },
+            today(),
+        )
+        .unwrap_err();
+        assert!(error.message.contains("can't go back into the Saving envelope"), "{}", error.message);
+        assert_eq!(list_wishes(&connection, today()).unwrap().len(), 1);
     }
 
     #[test]
