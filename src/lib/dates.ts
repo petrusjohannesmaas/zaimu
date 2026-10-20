@@ -17,6 +17,8 @@ const LONG_MONTHS = [
   'December',
 ];
 
+export const DAY_MS = 86_400_000;
+
 export function parseDay(day: string): Date {
   const [year, month, date] = day.split('-').map(Number);
   if (!year || !month || !date) throw new Error(`${day} is not a date`);
