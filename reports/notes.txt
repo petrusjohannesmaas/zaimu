@@ -8,6 +8,8 @@ DEFERRED
 - 20 October 2026 | #1 | Sidebar spacing: the logo and icons sit 24 px from the window edge but touch the content panel. The sidebar centres them in its full 96 px width while the panel overlaps it by 24 px (`-ml-6` in `src/App.svelte`). Fix by padding the sidebar's right side by the overlap and widening it, with an e2e check that both gaps match. | The owner chose to fix it later.
 - 20 October 2026 | #1 | Should the GPL-3 `LICENSE` file come back? Commit 040d634 deleted it with the prototype, no issue asked for that, and `Cargo.toml` has `license = ""`. | Open question from /verify.
 - 20 October 2026 | #1 | Remove `HANDOVER.md`, moving any lasting notes (WebKitGTK driver quirks, the e2e port) into `DESIGN.md`. It holds progress and status, which the workflow keeps out of the repository, and it has uncommitted edits that were left out of the pull request. | Open question from /verify.
+- 20 October 2026 | #1 | The Overview spending chart cuts off the left edge of its y-axis labels, so "R4,000" reads as "34,000" once amounts reach thousands. | Seen in the archive screenshots. Fix later.
+- 20 October 2026 | #1 | Should the Spent total, the donut and the chart count Saving entries as spending? Today a R2,000 saving adds R2,000 to "Spent", because a saving is a spent entry in the Saving envelope. | Open question for the owner.
 OUT OF SCOPE
 - 19 October 2026 | #1 | Desktop notifications and reminders. | Deferred, next priority.
 - 19 October 2026 | #1 | Budgeting and a payday-based month. | Deferred.
