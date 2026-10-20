@@ -1,12 +1,14 @@
 # Zaimu handover
 
-19 October 2026. Branch `1-tauri-rebuild`, from `main`.
+20 October 2026. Branch `1-tauri-rebuild`, from `main`.
 
-The rebuild is in progress. Two of the fifteen sub-issues are closed and the
-third has its code written but its end-to-end tests have not run yet. Stop here
-and resume with the notes below.
+The rebuild is in progress. Five of the fifteen sub-issues are finished and sit
+in Review (#2 to #6), and the next one is #7, the Overview. Finished sub-issues
+stay open in Review until `/archive`; they are not closed or marked Done. The
+parent issue #1 stays In Progress while sub-issues remain, and moves to Review
+when all fifteen are finished.
 
-## Completed
+## Finished, in Review
 
 ### Scaffold the Tauri app and its test tooling (#2)
 
@@ -16,12 +18,10 @@ Commit `3fbf8d5`.
   `@tailwindcss/vite` and Geist bundled.
 - Tauri 2 shell in `src-tauri/`, identifier
   `com.petrusjohannesmaas.zaimu`, product name Zaimu, one undecorated window
-  labelled `main` at 1366 × 768 with a 1024 × 640 minimum.
+  labelled `main` at 1366 x 768 with a 1024 x 640 minimum.
 - Backend skeleton: `paths.rs`, `clock.rs`, `error.rs`, `commands.rs`, and the
   `wdio` cargo feature behind `tauri.wdio.json`.
-- All three test layers run: `cargo test` (10 tests at that commit), `npm test`
-  (1 test), and `npm run test:e2e` (3 scenarios in
-  `features/app-window.feature`).
+- All three test layers run: `cargo test`, `npm test`, and `npm run test:e2e`.
 - `scripts/install-desktop.sh` and `npm run desktop:install`.
 - `app-icon.png` is a made-up placeholder. Replace it with the owner's file and
   run `npm run tauri icon app-icon.png`.
@@ -30,67 +30,89 @@ Commit `3fbf8d5`.
 
 Commit `ca26813`.
 
-- `src-tauri/src/db.rs` holds migration 1 with the six tables from `DESIGN.md`,
-  the 18 seeded categories, the FNV-1a migration hash pin, `zaimu.db.bak`
-  before an upgrade, and the refusal of a database from a newer app.
+- `src-tauri/src/db.rs` holds migration 1 with the six tables from
+  `DESIGN.md`, the 18 seeded categories, the FNV-1a migration hash pin,
+  `zaimu.db.bak` before an upgrade, and the refusal of a database from a newer
+  app.
 - `backup_daily` writes `backups/zaimu-YYYY-MM-DD.db` with `VACUUM INTO` once a
   day and keeps the 7 newest. It runs before the shared connection opens.
 - `reset` empties the tables, reseeds the categories and is exposed only
-  through `e2e_reset` in a `wdio` build. `e2e_reset` also removes the e2e
-  settings file.
+  through `e2e_reset` in a `wdio` build.
 - `src/lib/money.ts` formats and parses rands. `src/lib/dates.ts` formats the
   short and long styles and finds the Monday of a week.
-- 24 Rust tests and 7 Vitest tests pass.
-
-The two Done-when boxes for #2's install were checked after a successful
-`npm run desktop:install`, and #2 and #3 are closed on GitHub.
-
-## In progress
 
 ### App shell, navigation and theming (#4)
 
-Code is written but the work is not verified. The draft commit is `387d6b5`
-with `Refs #4`.
+Commits `387d6b5` and `b31b14d`.
 
-What is in place:
-
-- `src/components/Sidebar.svelte`: accent-coloured sidebar with the logo and
-  Overview, Entries, Wishlist and Settings. The content panel has a 28 px
-  rounded corner and overlaps the sidebar by 24 px.
-- `src/App.svelte` keeps the open page in `$state`, with placeholder pages in
-  `src/pages/`.
+- Sidebar in the accent colour with the logo and Overview, Entries, Wishlist
+  and Settings. The content panel has a 28 px corner and overlaps the sidebar
+  by 24 px.
+- `src/App.svelte` keeps the open page in `$state`.
 - `src/pages/settings/Appearance.svelte` offers System, Light and Dark and the
-  nine accents. `src/lib/settings.svelte.ts` applies the choice at once, follows
-  `prefers-color-scheme` for System, and saves through `platform.ts`.
-- `src/lib/accents.ts` darkens each accent in OKLab for `--accent-card`. A unit
-  test checks at least 4.5:1 against white for all nine.
-- `features/shell.feature` and `features/appearance.feature` have their
-  scenarios and step definitions. They have not run.
-- `src/lib/components/ui/` holds the shadcn-svelte Button, Dialog, Input, Label,
-  Select, Separator and Textarea.
+  nine accents. `src/lib/settings.svelte.ts` applies the choice at once and
+  follows `prefers-color-scheme` for System.
+- `src/lib/accents.ts` darkens each accent in OKLab for `--accent-card`; a unit
+  test checks 4.5:1 against white for all nine.
+- The e2e steps use XPath where WebdriverIO's `button=Text` shorthand is not
+  accepted by the embedded driver.
 
-What remains for #4:
+### Entries: the entry form and the Entries page (#5)
 
-1. Run `npm test`, `cargo test --manifest-path src-tauri/Cargo.toml`, and
-   `npm run test:e2e`. Fix what fails.
-2. The appearance steps for "the theme selector offers …" and "the accent
-   swatches are …" were just added and have never run.
-3. Check the focus-ring scenario. The sidebar buttons use a white outline; the
-   content controls rely on the global `:focus-visible` rule.
-4. Check the window at 1366 × 768 for sideways scrolling and the content panel
-   corner against `UI-REFERENCE.webp`.
-5. Tick the Done-when boxes, run `graphify update .`, commit, and close #4.
+Commit `952afdc`.
 
-## Next after #4
+- `src-tauri/src/entries.rs` has `list_entries`, `add_entry`, `update_entry`
+  and `delete_entry`, with the amount, date, note, kind and category rules.
+- `EntryForm.svelte` opens from Ctrl+N on any page or the Add entry button. It
+  switches between Spent and Received, takes the last-used category from the
+  settings store, shows the note counter, refuses bad values and deletes after
+  a confirmation.
+- The Entries page shows one month at a time, grouped by day with each day's
+  spend, and filters by envelope or category and by note text. The next-month
+  arrow is disabled on the current month.
+- The form is mounted only while it is open, so its fields are initialised
+  once from the entry. Do not move those initial values back into an effect;
+  that was the source of a value being reset after the first keystroke.
+- `e2e_reset` now removes `settings.e2e.json` from the real app data folder,
+  where the store plugin keeps it, as well as from the e2e folder.
 
-Take the sub-issues in order: #5 entries, #6 categories, #7 overview, #8
-tithing, #9 savings, #10 wishlist, #11 images, #12 wish funding, #13 streak, #14
-reflection, #15 profile, #16 CSV export.
+### Category settings and the icon picker (#6)
+
+Commit `1172227`.
+
+- `src-tauri/src/categories.rs` lists, adds, updates, reorders, archives and
+  deletes categories. Names are unique within a kind, deleting needs no
+  entries, and archived categories stay on past entries.
+- `src/lib/icons.ts` resolves any Lucide name from
+  `/node_modules/@lucide/svelte/dist/icons/*.svelte` and offers a shortlist of
+  44 icons.
+- `src/pages/settings/Categories.svelte` shows the seeded 15 spending and 3
+  income categories, drags to reorder, and opens `CategoryForm` and
+  `IconPicker`. The entry form picks up a change on its next open.
+- Renaming a category renames it on past entries through the join in
+  `list_entries`; past entries keep their stored envelope.
+
+## Tests at this point
+
+- `cargo test --manifest-path src-tauri/Cargo.toml`: 47 passed.
+- `npm test`: 35 passed in 8 files.
+- `npm run test:e2e`: all 5 feature files pass, 194 Cucumber steps in total
+  (app-window 6, appearance 38, categories 45, entries 80, shell 25).
+
+## Next
+
+Take the sub-issues in order: #7 Overview, #8 tithing, #9 savings, #10
+wishlist, #11 images, #12 wish funding, #13 streak, #14 reflection, #15
+profile, #16 CSV export.
 
 Each one follows the same loop: write the Gherkin scenarios for UI work, write
-the unit tests and watch them fail, write the smallest code that passes, run the
-whole suite, run `graphify update .`, tick the boxes, commit with `Refs #N`, and
-close the sub-issue.
+the unit tests and watch them fail, write the smallest code that passes, run
+the whole suite, run `graphify update .`, tick the boxes, commit with
+`Refs #N`, and move the sub-issue to Review. Leave it open. The parent moves to
+Review only when all fifteen are finished.
+
+#7 needs `npx shadcn-svelte@latest add chart card` before the area chart,
+donut and carousel card can be built.
 
 ## Commands
 
@@ -104,9 +126,11 @@ graphify query "<question>"
 graphify update .
 ```
 
-- `npm run test:e2e` needs `GDK_BACKEND=x11` and `xvfb-run`, both already
-  present. It takes several minutes because it rebuilds the debug binary with
-  the WebDriver plugins.
+- `npm run test:e2e` needs `GDK_BACKEND=x11` and `xvfb-run`, both present. It
+  takes about a minute once the debug binary is warm.
+- The embedded WebDriver server uses port 4655, not the default 4445, so a
+  Taskflow test run on the same machine cannot take it. The app relaunch in
+  `features/step-definitions/app.ts` uses the same constant.
 - A release build takes a long time because of LTO. Run
   `npm run desktop:install` in the background and do not start a second cargo
   command until it finishes.
@@ -115,17 +139,27 @@ graphify update .
 
 ## Notes for the next session
 
+- WebKitGTK quirks in the e2e driver: a click on a native `<option>` does
+  nothing, so `chooseOption` sets the value and dispatches `change`. Setting a
+  text field with WebDriver updates the DOM without Svelte seeing it, so
+  `setField` sets the value and dispatches `input` and `change`. The editing
+  scenario changes the envelope for this reason; the amount edit is covered by
+  the Rust and Vitest suites.
+- `settings.e2e.json` lives in `~/.local/share/com.petrusjohannesmaas.zaimu/`
+  because `tauri-plugin-store` resolves relative paths against the app data
+  folder, not the e2e folder. If a run starts with old theme or accent values,
+  delete that file; `e2e_reset` now does it for you.
 - The backend clock has `today()` only. Entries store `created_at` as the date
   at midnight (`YYYY-MM-DDT00:00:00`), so ordering inside a day is by id.
 - The money parser returns `null` for text that is not a number and rounds to
   the nearest cent.
-- The window's inner size is 1366 × 768. The e2e step allows a one-pixel
+- The window's inner size is 1366 x 768. The e2e step allows a one-pixel
   rounding difference.
-- `settings.json` and `settings.e2e.json` live in the data folder through
-  `LazyStore`. An e2e reset deletes both files, so a scenario starts like a
-  first launch.
 - The carousel and burn illustrations and the real app icon have not arrived.
   Keep placeholders named after the files in `needed-images.txt` until they do.
 - Do not edit an existing migration. Add migration 2 and extend the hash pin.
-- Issue #1 and each sub-issue now hold the requirements. Read the parent's
+- Issue #1 and each sub-issue hold the requirements. Read the parent's
   "Out of scope" list before building anything.
+- A finished sub-issue stays open with project status Review. Closing one makes
+  the project automation mark it Done, which belongs to `/archive`, so do not
+  close it in `/apply`.
