@@ -103,4 +103,52 @@ describe('settings', () => {
     await settings.load();
     expect(settings.lastCategoryId).toBeNull();
   });
+
+  it('falls back to the defaults and reports a load failure', async () => {
+    const store = fakeStore({ theme: 'dark', accent: 'green' });
+    store.failing.load = true;
+    await settings.load();
+
+    expect(settings.theme).toBe('system');
+    expect(settings.accent).toBe('blue');
+    expect(root.dataset.theme).toBe('light');
+    expect(settings.loadError).toContain('Could not load your settings');
+    expect(settings.loadError).toContain('unreadable');
+  });
+
+  it('reports a save failure, then clears it after a good save', async () => {
+    const store = fakeStore();
+    await settings.load();
+    expect(settings.saveError).toBe('');
+
+    store.failing.save = true;
+    await settings.setTheme('dark');
+    expect(root.dataset.theme).toBe('dark');
+    expect(settings.saveError).toContain('Could not save your settings');
+    expect(settings.saveError).toContain('disk is full');
+
+    store.failing.save = false;
+    await settings.setTheme('light');
+    expect(settings.saveError).toBe('');
+  });
+
+  it('rejects setProfile on a save failure so the Profile page can show it', async () => {
+    const store = fakeStore();
+    await settings.load();
+    store.failing.save = true;
+
+    await expect(settings.setProfile({ name: 'A', subtitle: '', photo: false })).rejects.toThrow(
+      'Could not save your settings',
+    );
+  });
+
+  it('marks the page while a save is pending', async () => {
+    fakeStore();
+    await settings.load();
+
+    const saved = settings.setAccent('teal');
+    expect(root.dataset.settingsSaving).toBe('true');
+    await saved;
+    expect(root.dataset.settingsSaving).toBe('false');
+  });
 });

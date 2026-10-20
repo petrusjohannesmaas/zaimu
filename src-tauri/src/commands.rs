@@ -15,8 +15,6 @@ use crate::savings::{self, BurnInput, BurnResult, Pots, RebalancePreview, Rebala
 use crate::streak::{self, StreakSummary};
 use crate::tithing::{self, TithingSummary};
 use crate::wishes::{self, BoughtWish, BuyInput, BuyResult, Wish, WishInput};
-#[cfg(feature = "wdio")]
-use tauri::Manager;
 use tauri::State;
 
 /// The entries of one month, newest first.
@@ -386,16 +384,22 @@ pub async fn e2e_reset(
     clock.set_today(None);
     database.with(|connection| crate::db::reset(connection))?;
     crate::images::clear(&paths.images_dir())?;
-    let mut files = vec![
+    // The store plugin keeps the settings in memory and writes them back, so
+    // deleting the file is not enough. Clear the store itself and save it.
+    {
+        use tauri_plugin_store::StoreExt;
+        let store = app
+            .store("settings.e2e.json")
+            .map_err(|e| AppError::storage(format!("Could not open the settings store: {e}")))?;
+        store.clear();
+        store
+            .save()
+            .map_err(|e| AppError::storage(format!("Could not save the settings store: {e}")))?;
+    }
+    for path in [
         paths.data_dir.join("settings.e2e.json"),
         paths.data_dir.join("settings.json"),
-    ];
-    // The store plugin keeps its file in the app data folder, which the e2e
-    // override does not move.
-    if let Ok(dir) = app.path().app_data_dir() {
-        files.push(dir.join("settings.e2e.json"));
-    }
-    for path in files {
+    ] {
         if path.exists() {
             std::fs::remove_file(&path)
                 .map_err(|e| AppError::storage(format!("Could not remove {}: {e}", path.display())))?;

@@ -10,7 +10,9 @@ if (import.meta.env.VITE_E2E) {
 }
 
 // Apply the saved theme and accent before the first frame.
-await settings.load().catch((error) => console.error('Could not load settings', error));
+// A failure falls back to the defaults and sets settings.loadError, which the
+// app shows.
+await settings.load();
 
 const target = document.getElementById('app');
 if (!target) {

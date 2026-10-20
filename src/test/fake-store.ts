@@ -10,12 +10,14 @@ export function fakeStore(
   const data = new Map<string, unknown>(Object.entries(initial));
   const saves: Record<string, unknown>[] = [];
   const paths: string[] = [];
+  const failing = { load: false, save: false };
 
   mockIPC((cmd, args) => {
     const a = (args ?? {}) as Record<string, unknown>;
     switch (cmd) {
       case 'plugin:store|load':
         paths.push(a.path as string);
+        if (failing.load) throw new Error('The settings file is unreadable');
         return 1;
       case 'plugin:store|get':
         return [data.get(a.key as string) ?? null, data.has(a.key as string)];
@@ -23,6 +25,7 @@ export function fakeStore(
         data.set(a.key as string, a.value);
         return null;
       case 'plugin:store|save':
+        if (failing.save) throw new Error('The disk is full');
         saves.push(Object.fromEntries(data));
         return null;
       default:
@@ -30,5 +33,5 @@ export function fakeStore(
     }
   });
 
-  return { data, saves, paths };
+  return { data, saves, paths, failing };
 }

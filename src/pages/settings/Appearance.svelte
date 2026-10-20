@@ -46,4 +46,10 @@
       {/each}
     </div>
   </div>
+
+  {#if settings.saveError}
+    <p class="text-sm text-destructive" role="alert" data-testid="appearance-error">
+      {settings.saveError}
+    </p>
+  {/if}
 </div>

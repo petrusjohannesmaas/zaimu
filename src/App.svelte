@@ -7,6 +7,7 @@
   import SettingsPage from './pages/settings/SettingsPage.svelte';
   import Wishlist from './pages/wishlist/Wishlist.svelte';
   import { entriesStore } from '$lib/entries.svelte';
+  import { settings } from '$lib/settings.svelte';
   import type { Page, SettingsSection } from '$lib/pages';
   import { wishesStore } from '$lib/wishes.svelte';
 
@@ -52,6 +53,11 @@
   <Sidebar {page} onnavigate={navigate} />
   <main class="relative z-10 -ml-6 flex min-w-0 flex-1 py-3 pr-3">
     <div class="h-full w-full overflow-y-auto rounded-[28px] bg-background shadow-xl" data-testid="content-panel">
+      {#if settings.loadError}
+        <p class="m-4 text-sm text-destructive" role="alert" data-testid="settings-load-error">
+          {settings.loadError}
+        </p>
+      {/if}
       {#if page === 'overview'}
         <Overview visit={visit} onnavigate={navigate} onopensettings={openSettings} />
       {:else if page === 'entries'}

@@ -16,6 +16,8 @@ let accent = $state<AccentId>(DEFAULT_ACCENT);
 let lastCategoryId = $state<number | null>(null);
 let profile = $state<Profile>({ ...EMPTY_PROFILE });
 let systemPrefersDark = $state(false);
+let saveError = $state('');
+let loadError = $state('');
 let watched = false;
 
 function apply() {
@@ -41,17 +43,46 @@ function watchSystem() {
   });
 }
 
+function describe(error: unknown): string {
+  if (error && typeof error === 'object' && 'message' in error) return String(error.message);
+  return String(error);
+}
+
 // Saves run one after another, so two quick changes cannot interleave their
-// store writes.
+// store writes. A failure sets saveError for the page to show, and still
+// rejects so a caller that waits can react. `data-settings-saving` on the root
+// element is true while a save is pending, which lets an end-to-end test wait
+// for the write before it restarts the app.
 let saving: Promise<void> = Promise.resolve();
+let pending = 0;
+
+function markSaving() {
+  document.documentElement.dataset.settingsSaving = String(pending > 0);
+}
 
 function save() {
   const values = { theme, accent, lastCategoryId, profile: { ...profile } };
-  saving = saving.catch((error: unknown) => {
-    console.error('Could not save settings', error);
-  });
-  saving = saving.then(() => saveSettings(values));
+  saveError = '';
+  pending += 1;
+  markSaving();
+  saving = saving.catch(() => {});
+  saving = saving
+    .then(() => saveSettings(values))
+    .catch((error: unknown) => {
+      saveError = `Could not save your settings. ${describe(error)}`;
+      throw new Error(saveError);
+    })
+    .finally(() => {
+      pending -= 1;
+      markSaving();
+    });
   return saving;
+}
+
+// For callers that have no page code waiting on the result: the failure is
+// already in saveError.
+function saveQuietly() {
+  return save().catch(() => {});
 }
 
 export const settings = {
@@ -70,12 +101,25 @@ export const settings = {
   get profile(): Profile {
     return profile;
   },
+  get saveError() {
+    return saveError;
+  },
+  get loadError() {
+    return loadError;
+  },
 
   // Reads the saved settings and applies them. Unknown values fall back to
   // the defaults.
   async load() {
     watchSystem();
-    const saved = await loadSettings();
+    let saved: Awaited<ReturnType<typeof loadSettings>>;
+    try {
+      saved = await loadSettings();
+      loadError = '';
+    } catch (error) {
+      saved = {};
+      loadError = `Could not load your settings, so the defaults are showing. ${describe(error)}`;
+    }
     theme = isThemePreference(saved.theme) ? saved.theme : DEFAULT_THEME;
     accent = isAccentId(saved.accent) ? saved.accent : DEFAULT_ACCENT;
     lastCategoryId =
@@ -89,18 +133,18 @@ export const settings = {
   setTheme(id: ThemePreference) {
     theme = id;
     apply();
-    return save();
+    return saveQuietly();
   },
 
   setAccent(id: AccentId) {
     accent = id;
     apply();
-    return save();
+    return saveQuietly();
   },
 
   setLastCategoryId(id: number) {
     lastCategoryId = id;
-    return save();
+    return saveQuietly();
   },
 
   setProfile(next: Profile) {

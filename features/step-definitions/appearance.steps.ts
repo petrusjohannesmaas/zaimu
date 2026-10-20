@@ -68,6 +68,13 @@ When(/^I choose the "([^"]+)" accent$/, async (name: string) => {
   await $('[role="group"][aria-label="Accent colour"]').$(`//button[@aria-label="${name}"]`).click();
 });
 
+// The settings write is asynchronous, so the app must finish it before it
+// exits. The page marks the root element while a save is pending.
 When('the app restarts', async () => {
+  await browser.waitUntil(
+    async () =>
+      (await browser.execute(() => document.documentElement.dataset.settingsSaving)) !== 'true',
+    { timeout: 10_000, timeoutMsg: 'The settings were still saving' },
+  );
   await restartApp();
 });
