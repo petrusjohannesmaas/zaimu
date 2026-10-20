@@ -96,6 +96,21 @@ describe('Overview', () => {
     expect(screen.getByTestId('chart-total').textContent).toBe('R0.00');
   });
 
+  it('reloads when the page is opened again', async () => {
+    let current = summary({ entryCount: 0, spentCents: 0, envelopes: [], topCategories: [] });
+    mockIPC((command) => {
+      if (command === 'month_summary') return current;
+      if (command === 'list_entries') return [];
+      return undefined;
+    });
+    const { rerender } = render(Overview, { onnavigate: () => {}, visit: 0 });
+    await waitFor(() => expect(screen.getByTestId('chart-total').textContent).toBe('R0.00'));
+
+    current = summary();
+    await rerender({ onnavigate: () => {}, visit: 1 });
+    await waitFor(() => expect(screen.getByTestId('chart-total').textContent).toBe('R125.00'));
+  });
+
   it('moves between months and disables the next arrow on the current month', async () => {
     backend(summary(), []);
     render(Overview, { onnavigate: () => {} });

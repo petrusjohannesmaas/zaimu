@@ -8,7 +8,15 @@
   import type { Page } from '$lib/pages';
 
   let page = $state<Page>('overview');
+  let visit = $state(0);
   let entryFormOpen = $state(false);
+
+  // Every click in the sidebar counts as a visit, so opening the page that is
+  // already showing reloads it rather than leaving old data on screen.
+  function navigate(next: Page) {
+    page = next;
+    visit += 1;
+  }
 
   // Ctrl+N opens the entry form on any page.
   function onKeydown(event: KeyboardEvent) {
@@ -22,11 +30,11 @@
 <svelte:window onkeydown={onKeydown} />
 
 <div class="flex h-screen w-screen overflow-hidden bg-[var(--accent-bg)]" data-testid="app-shell">
-  <Sidebar {page} onnavigate={(next) => (page = next)} />
+  <Sidebar {page} onnavigate={navigate} />
   <main class="relative z-10 -ml-6 flex min-w-0 flex-1 py-3 pr-3">
     <div class="h-full w-full overflow-y-auto rounded-[28px] bg-background shadow-xl" data-testid="content-panel">
       {#if page === 'overview'}
-        <Overview onnavigate={(next) => (page = next)} />
+        <Overview visit={visit} onnavigate={navigate} />
       {:else if page === 'entries'}
         <Entries />
       {:else if page === 'wishlist'}

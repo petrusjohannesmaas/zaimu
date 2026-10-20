@@ -181,8 +181,12 @@ When('I hover over the carousel', async () => {
   const carousel = await $('[data-testid="carousel"]');
   pausedSlide = (await carousel.getAttribute('data-slide')) ?? '';
   await carousel.moveTo();
-  // Let the pointer event land before the wait below measures anything.
-  await browser.pause(500);
+  // WebKitGTK's driver moves the pointer without sending the enter event a
+  // real hover sends, so send the event the card listens for.
+  await browser.execute(() => {
+    document.querySelector('[data-testid="carousel"]')?.dispatchEvent(new MouseEvent('mouseenter'));
+  });
+  await browser.pause(200);
 });
 
 Then('the carousel stays on the same slide', async () => {
@@ -192,6 +196,9 @@ Then('the carousel stays on the same slide', async () => {
 
 When('I move the pointer off the carousel', async () => {
   await $('[data-testid="overview-month"]').moveTo();
+  await browser.execute(() => {
+    document.querySelector('[data-testid="carousel"]')?.dispatchEvent(new MouseEvent('mouseleave'));
+  });
 });
 
 Then('the carousel moves to the next slide', async () => {

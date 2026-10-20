@@ -13,7 +13,7 @@
   import RecentEntries from './RecentEntries.svelte';
   import SpendingChart from './SpendingChart.svelte';
 
-  let { onnavigate }: { onnavigate: (page: Page) => void } = $props();
+  let { onnavigate, visit = 0 }: { onnavigate: (page: Page) => void; visit?: number } = $props();
 
   let month = $state(monthOf(today()));
   let summary = $state<MonthSummary | null>(null);
@@ -46,9 +46,11 @@
     }
   }
 
-  // Reloads when the month changes and after any entry is saved or deleted.
+  // Reloads when the month changes, when the page is opened again, and after
+  // any entry is saved or deleted.
   $effect(() => {
     const current = month;
+    void visit;
     void entriesStore.version;
     void load(current);
   });
