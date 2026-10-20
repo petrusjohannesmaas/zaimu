@@ -1,5 +1,5 @@
 import { Given, Then, When } from '@wdio/cucumber-framework';
-import { backend, setField } from './helpers';
+import { backend, openPage, setField } from './helpers';
 
 const MONTHS = [
   'January',
@@ -29,7 +29,15 @@ function cents(amount: string): number {
 }
 
 Given(/^it is (.+)$/, async (text: string) => {
-  await backend('e2e_set_today', { date: iso(text) });
+  const date = iso(text);
+  await backend('e2e_set_today', { date });
+  await browser.execute((day) => {
+    window.__zaimuToday = day;
+  }, date);
+  // Screens read today when they mount, so open the Overview again after the
+  // day changes rather than leaving the old date on screen.
+  await openPage('Entries');
+  await openPage('Overview');
 });
 
 Given(/^an entry on (.+) of "([^"]+)" for "([^"]+)"$/, async (day: string, amount: string, category: string) => {

@@ -7,6 +7,7 @@ pub mod error;
 pub mod images;
 pub mod overview;
 pub mod paths;
+pub mod reflections;
 pub mod savings;
 pub mod streak;
 pub mod tithing;
@@ -46,6 +47,8 @@ pub fn run() {
             commands::streak_summary,
             commands::mark_quiet_day,
             commands::unmark_quiet_day,
+            commands::get_reflection,
+            commands::save_reflection,
             commands::savings_summary,
             commands::add_burn,
             commands::rebalance_preview,

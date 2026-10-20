@@ -107,6 +107,11 @@ export type StreakSummary = {
   quietDays: string[];
 };
 
+export type Reflection = {
+  month: string;
+  text: string;
+};
+
 export type Pots = {
   generalCents: number;
   wishFundCents: number;
@@ -222,6 +227,8 @@ export const api = {
   streakSummary: (month: string) => call<StreakSummary>('streak_summary', { month }),
   markQuietDay: (date: string) => call<void>('mark_quiet_day', { date }),
   unmarkQuietDay: (date: string) => call<void>('unmark_quiet_day', { date }),
+  getReflection: (month: string) => call<Reflection | null>('get_reflection', { month }),
+  saveReflection: (month: string, text: string) => call<void>('save_reflection', { month, text }),
   savingsSummary: () => call<Pots>('savings_summary'),
   addBurn: (input: BurnInput) => call<BurnResult>('add_burn', { input }),
   rebalancePreview: () => call<RebalancePreview>('rebalance_preview'),

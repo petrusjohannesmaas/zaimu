@@ -9,6 +9,7 @@ use crate::error::AppError;
 use crate::images::{self, Crop, PreparedImage, WishImage};
 use crate::overview::{self, MonthSummary};
 use crate::paths::Paths;
+use crate::reflections::{self, Reflection};
 use crate::savings::{self, BurnInput, BurnResult, Pots, RebalancePreview, RebalanceResult, WishRef};
 use crate::streak::{self, StreakSummary};
 use crate::tithing::{self, TithingSummary};
@@ -86,6 +87,18 @@ pub async fn mark_quiet_day(
 #[tauri::command]
 pub async fn unmark_quiet_day(date: String, database: State<'_, Database>) -> Result<(), AppError> {
     database.with(|connection| streak::unmark_quiet_day(connection, &date))
+}
+
+/// One month's reflection, or none when it has not been written.
+#[tauri::command]
+pub async fn get_reflection(month: String, database: State<'_, Database>) -> Result<Option<Reflection>, AppError> {
+    database.with(|connection| reflections::get(connection, &month))
+}
+
+/// Writes or clears a month's reflection.
+#[tauri::command]
+pub async fn save_reflection(month: String, text: String, database: State<'_, Database>) -> Result<(), AppError> {
+    database.with(|connection| reflections::save(connection, &month, &text))
 }
 
 /// What the two savings pots hold.

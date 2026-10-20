@@ -28,6 +28,10 @@ export function toDay(date: Date): string {
 }
 
 export function today(): string {
+  // An end-to-end build reads the day a scenario sets, so a scenario can sit
+  // in the first week of a month. A normal build always uses the real day.
+  const override = import.meta.env.VITE_E2E ? window.__zaimuToday : undefined;
+  if (override) return override;
   const now = new Date();
   return toDay(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
 }

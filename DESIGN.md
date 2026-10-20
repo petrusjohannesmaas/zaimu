@@ -129,6 +129,10 @@ A day counts if it has an entry or a `quiet_days` row. The streak is the run of 
 
 The Overview header shows the current run beside a flame. Clicking it opens a Monday-first month grid: entry days are filled, quiet days carry a dot, future days are disabled, and a click on today or a past day without an entry toggles its "Nothing spent" mark. The calendar reads `streak_summary(month)` and a toggle reloads the month.
 
+## Reflection
+
+One `reflections` row per month: `month` as `YYYY-MM` and its text. `save_reflection` trims the text and deletes the row when nothing is left, so the prompt can return. In the first 7 days of a month the Overview asks about the month before, and the card hides once that month has text. A past month's Overview shows its reflection and opens it for editing, with the Kakeibo prompts in the form's placeholder.
+
 ## Images
 
 Wish images and the profile photo come in by pasting, dropping a file, or the open dialog. The frontend sends the bytes, or the dropped file's path, to Rust. `images.rs` decodes PNG, JPEG or WebP and saves `images/<id>.jpg`, scaled so the long side is at most 1,600 px. The crop square is stored as fractions: `crop_x` and `crop_y` of the width and height, and `crop_size` of the shorter side, each between 0 and 1. `images/<id>-thumb.jpg` is cut from that square at 512 px. Re-cropping cuts a new thumbnail from the kept original. The frontend reads image bytes through a command and shows them as blob URLs, so the app needs no asset protocol.
@@ -140,6 +144,8 @@ The crop tool works in display pixels and stores the fractions. It drags and zoo
 ## End-to-end overrides
 
 A build with the `wdio` cargo feature reads `ZAIMU_E2E_DIR`. When it is set, the database, images, backups and settings live in that folder. The same build adds `e2e_set_today(date)`, which sets the date the clock returns, and `e2e_reset`, which empties every table and reseeds the categories. A normal build ignores both.
+
+An e2e build's `today()` in `dates.ts` reads `window.__zaimuToday` when a scenario sets it, so the screens and the backend clock can share a day. A normal build always uses the real date.
 
 ## Tests
 

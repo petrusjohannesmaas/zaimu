@@ -11,6 +11,7 @@
   import Carousel from './Carousel.svelte';
   import EnvelopeDonut from './EnvelopeDonut.svelte';
   import RecentEntries from './RecentEntries.svelte';
+  import ReflectionCard from './ReflectionCard.svelte';
   import SpendingChart from './SpendingChart.svelte';
   import StreakCalendar from './StreakCalendar.svelte';
   import TithingBlock from './TithingBlock.svelte';
@@ -156,6 +157,8 @@
       </div>
     </div>
   </header>
+
+  <ReflectionCard month={month} />
 
   {#if error}
     <p class="mt-8 text-sm text-destructive" role="alert" data-testid="overview-error">{error}</p>
