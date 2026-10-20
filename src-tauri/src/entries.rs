@@ -199,7 +199,7 @@ pub fn add_entry_with_ready(
 /// Changes every editable field of one entry. The created date stays.
 pub fn update_entry(connection: &Connection, id: i64, input: &EntryInput, today: NaiveDate) -> Result<(), AppError> {
     let existing = stored_entry(connection, id)?.ok_or_else(|| AppError::not_found("That entry does not exist"))?;
-    existing.refuse_bought_wish()?;
+    existing.refuse_wish_entry(connection)?;
     if existing.is_burn() {
         return Err(AppError::invalid("A burn cannot be edited. Delete it and log it again."));
     }
@@ -245,7 +245,7 @@ pub fn update_entry(connection: &Connection, id: i64, input: &EntryInput, today:
 /// Removes one entry. A saving that has already been spent stays.
 pub fn delete_entry(connection: &Connection, id: i64) -> Result<(), AppError> {
     let existing = stored_entry(connection, id)?.ok_or_else(|| AppError::not_found("That entry does not exist"))?;
-    existing.refuse_bought_wish()?;
+    existing.refuse_wish_entry(connection)?;
     if existing.is_saving() {
         let pots = crate::savings::pots(connection)?;
         if pots.general_cents - existing.amount_cents < 0 || pots.wish_fund_cents - existing.to_wish_fund_cents < 0 {
@@ -273,13 +273,21 @@ impl StoredEntry {
         self.kind == Kind::Spent && self.envelope == Some(Envelope::Saving)
     }
 
-    fn refuse_bought_wish(&self) -> Result<(), AppError> {
-        if self.wish_id.is_some() {
+    fn refuse_wish_entry(&self, connection: &Connection) -> Result<(), AppError> {
+        let Some(wish_id) = self.wish_id else {
+            return Ok(());
+        };
+        let status: String = connection
+            .query_row("SELECT status FROM wishes WHERE id = ?1", [wish_id], |row| row.get(0))
+            .map_err(AppError::from)?;
+        if status == "given_away" {
             return Err(AppError::invalid(
-                "This entry is a bought wish. Use Put back on the Wishlist to change it.",
+                "This entry paid for a wish you gave away, so it stays as it is.",
             ));
         }
-        Ok(())
+        Err(AppError::invalid(
+            "This entry is a bought wish. Use Put back on the Wishlist to change it.",
+        ))
     }
 
     fn is_burn(&self) -> bool {
@@ -615,7 +623,7 @@ mod tests {
     fn a_bought_wish_entry_cannot_be_edited_or_deleted() {
         let connection = open_memory();
         let id = bought_wish_entry(&connection);
-        let mut input = burn_as_input();
+        let mut input = wish_purchase_input();
         input.note = "Changed".to_string();
 
         let error = update_entry(&connection, id, &input, today()).unwrap_err();
@@ -625,7 +633,23 @@ mod tests {
         assert_eq!(list_entries(&connection, "2026-10").unwrap().len(), 1);
     }
 
-    fn burn_as_input() -> EntryInput {
+    #[test]
+    fn a_given_away_wish_entry_cannot_be_edited_or_deleted() {
+        let connection = open_memory();
+        let id = bought_wish_entry(&connection);
+        connection.execute("UPDATE wishes SET status = 'given_away' WHERE id = 1", []).unwrap();
+        let mut input = wish_purchase_input();
+        input.note = "Changed".to_string();
+        let message = "This entry paid for a wish you gave away, so it stays as it is.";
+
+        let error = update_entry(&connection, id, &input, today()).unwrap_err();
+        assert_eq!(error.message, message);
+        let error = delete_entry(&connection, id).unwrap_err();
+        assert_eq!(error.message, message);
+        assert_eq!(list_entries(&connection, "2026-10").unwrap().len(), 1);
+    }
+
+    fn wish_purchase_input() -> EntryInput {
         EntryInput {
             date: "2026-10-19".to_string(),
             kind: Kind::Spent,

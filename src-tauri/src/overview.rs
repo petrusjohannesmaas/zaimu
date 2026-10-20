@@ -79,8 +79,8 @@ pub fn month_summary(connection: &Connection, month: &str) -> Result<MonthSummar
     let spent_cents = envelopes.iter().map(|total| total.cents).sum();
     let previous_spent_cents: i64 = previous_daily_spent.values().sum();
     let received_cents = received_total(connection, start, next)?;
-    let burned_cents = burned_total(connection, start, next, true)?;
-    let from_savings_cents = burned_total(connection, start, next, false)?;
+    let burned_cents = burned_total(connection, start, next)?;
+    let from_savings_cents = from_savings_total(connection, start, next)?;
     let entry_count = entry_count(connection, start, next)?;
 
     let want_cents = cents_for(&envelopes, Envelope::Want);
@@ -193,19 +193,25 @@ fn received_total(connection: &Connection, start: NaiveDate, end: NaiveDate) -> 
         .map_err(AppError::from)
 }
 
-/// Money spent from savings. With `burns_only`, wish purchases are left out.
-fn burned_total(
-    connection: &Connection,
-    start: NaiveDate,
-    end: NaiveDate,
-    burns_only: bool,
-) -> Result<i64, AppError> {
+/// Money burned from savings. Wish purchases are left out.
+fn burned_total(connection: &Connection, start: NaiveDate, end: NaiveDate) -> Result<i64, AppError> {
+    savings_spent(connection, start, end, "AND wish_id IS NULL")
+}
+
+/// Money that came from savings, including wish purchases.
+fn from_savings_total(connection: &Connection, start: NaiveDate, end: NaiveDate) -> Result<i64, AppError> {
+    savings_spent(connection, start, end, "")
+}
+
+fn savings_spent(connection: &Connection, start: NaiveDate, end: NaiveDate, filter: &str) -> Result<i64, AppError> {
     connection
         .query_row(
-            "SELECT COALESCE(SUM(from_general_cents + from_wish_fund_cents), 0)
-             FROM entries
-             WHERE kind = 'spent' AND date >= ?1 AND date < ?2 AND (?3 = 0 OR wish_id IS NULL)",
-            params![start.to_string(), end.to_string(), burns_only],
+            &format!(
+                "SELECT COALESCE(SUM(from_general_cents + from_wish_fund_cents), 0)
+                 FROM entries
+                 WHERE kind = 'spent' AND date >= ?1 AND date < ?2 {filter}"
+            ),
+            params![start.to_string(), end.to_string()],
             |row| row.get(0),
         )
         .map_err(AppError::from)
