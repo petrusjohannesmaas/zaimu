@@ -139,6 +139,10 @@ The settings store's `profile` key holds `name`, `subtitle` and `photo`. The Ove
 
 The profile picture goes through `images.rs` under the reserved image id zero, so its files are `images/0.jpg` and `images/0-thumb.jpg` and never clash with a wish id. The Profile page uses the same crop tool as a wish image and stores only the cropped thumbnail for the header.
 
+## CSV export
+
+`export_csv(scope, month, path)` writes one month's entries or every entry with the same columns: Date, Type, Envelope, Category, Amount, Note, Paid from savings and Wish. Amounts are plain decimals such as `1234.56`. Notes follow RFC 4180 quoting, so a comma, quote or line break is wrapped and its quotes are doubled. Paid from savings says `yes` when either savings column is set, and Wish carries the wish's title. An empty month still writes the header. Settings, Data asks for the path through `platform.ts`'s save dialog, with `zaimu-YYYY-MM.csv` or `zaimu-all.csv` as the default name.
+
 ## Images
 
 Wish images and the profile photo come in by pasting, dropping a file, or the open dialog. The frontend sends the bytes, or the dropped file's path, to Rust. `images.rs` decodes PNG, JPEG or WebP and saves `images/<id>.jpg`, scaled so the long side is at most 1,600 px. The crop square is stored as fractions: `crop_x` and `crop_y` of the width and height, and `crop_size` of the shorter side, each between 0 and 1. `images/<id>-thumb.jpg` is cut from that square at 512 px. Re-cropping cuts a new thumbnail from the kept original. The frontend reads image bytes through a command and shows them as blob URLs, so the app needs no asset protocol.
@@ -151,7 +155,7 @@ The crop tool works in display pixels and stores the fractions. It drags and zoo
 
 A build with the `wdio` cargo feature reads `ZAIMU_E2E_DIR`. When it is set, the database, images, backups and settings live in that folder. The same build adds `e2e_set_today(date)`, which sets the date the clock returns, and `e2e_reset`, which empties every table and reseeds the categories. A normal build ignores both.
 
-An e2e build's `today()` in `dates.ts` reads `window.__zaimuToday` when a scenario sets it, so the screens and the backend clock can share a day. A normal build always uses the real date.
+An e2e build's `today()` in `dates.ts` reads `window.__zaimuToday` when a scenario sets it, so the screens and the backend clock can share a day. A normal build always uses the real date. An e2e build's `saveCsvFile` returns `window.__zaimuSavePath` instead of opening the save dialog, and `pickImageFile` returns `window.__zaimuImagePath` instead of the open dialog.
 
 ## Tests
 

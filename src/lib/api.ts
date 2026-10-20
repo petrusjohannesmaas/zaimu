@@ -112,6 +112,8 @@ export type Reflection = {
   text: string;
 };
 
+export type ExportScope = 'month' | 'all';
+
 export type Pots = {
   generalCents: number;
   wishFundCents: number;
@@ -229,6 +231,8 @@ export const api = {
   unmarkQuietDay: (date: string) => call<void>('unmark_quiet_day', { date }),
   getReflection: (month: string) => call<Reflection | null>('get_reflection', { month }),
   saveReflection: (month: string, text: string) => call<void>('save_reflection', { month, text }),
+  exportCsv: (scope: ExportScope, month: string, path: string) =>
+    call<number>('export_csv', { scope, month, path }),
   savingsSummary: () => call<Pots>('savings_summary'),
   addBurn: (input: BurnInput) => call<BurnResult>('add_burn', { input }),
   rebalancePreview: () => call<RebalancePreview>('rebalance_preview'),

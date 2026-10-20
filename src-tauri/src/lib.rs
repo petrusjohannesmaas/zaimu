@@ -4,6 +4,7 @@ pub mod commands;
 pub mod db;
 pub mod entries;
 pub mod error;
+pub mod export;
 pub mod images;
 pub mod overview;
 pub mod paths;
@@ -49,6 +50,7 @@ pub fn run() {
             commands::unmark_quiet_day,
             commands::get_reflection,
             commands::save_reflection,
+            commands::export_csv,
             commands::savings_summary,
             commands::add_burn,
             commands::rebalance_preview,

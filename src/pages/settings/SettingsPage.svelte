@@ -3,6 +3,7 @@
   import type { SettingsSection } from '$lib/pages';
   import Appearance from './Appearance.svelte';
   import Categories from './Categories.svelte';
+  import Data from './Data.svelte';
   import Profile from './Profile.svelte';
   import Savings from './Savings.svelte';
 
@@ -11,6 +12,7 @@
     { id: 'categories', name: 'Categories' },
     { id: 'savings', name: 'Savings' },
     { id: 'profile', name: 'Profile' },
+    { id: 'data', name: 'Data' },
   ];
   let { section: initialSection = 'appearance' }: { section?: SettingsSection } = $props();
   let section = $state<SettingsSection>(untrack(() => initialSection));
@@ -41,6 +43,8 @@
       <Savings />
     {:else if section === 'profile'}
       <Profile />
+    {:else if section === 'data'}
+      <Data />
     {/if}
   </div>
 </section>

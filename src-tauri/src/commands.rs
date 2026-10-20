@@ -6,6 +6,7 @@ use crate::clock::Clock;
 use crate::db::Database;
 use crate::entries::{self, Entry, EntryInput, EntryResult};
 use crate::error::AppError;
+use crate::export::{self, Scope};
 use crate::images::{self, Crop, PreparedImage, WishImage};
 use crate::overview::{self, MonthSummary};
 use crate::paths::Paths;
@@ -99,6 +100,17 @@ pub async fn get_reflection(month: String, database: State<'_, Database>) -> Res
 #[tauri::command]
 pub async fn save_reflection(month: String, text: String, database: State<'_, Database>) -> Result<(), AppError> {
     database.with(|connection| reflections::save(connection, &month, &text))
+}
+
+/// Exports this month or every entry to a CSV file, returning the row count.
+#[tauri::command]
+pub async fn export_csv(
+    scope: Scope,
+    month: String,
+    path: String,
+    database: State<'_, Database>,
+) -> Result<usize, AppError> {
+    database.with(|connection| export::export_csv(connection, scope, &month, std::path::Path::new(&path)))
 }
 
 /// What the two savings pots hold.

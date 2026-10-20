@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { open } from '@tauri-apps/plugin-dialog';
+import { open, save } from '@tauri-apps/plugin-dialog';
 import { openUrl as openUrlInBrowser } from '@tauri-apps/plugin-opener';
 import { LazyStore } from '@tauri-apps/plugin-store';
 import type { Profile } from './profile';
@@ -74,4 +74,19 @@ export async function onFileDrop(handler: (paths: string[]) => void): Promise<()
   return getCurrentWebview().onDragDropEvent((event) => {
     if (event.payload.type === 'drop') handler(event.payload.paths);
   });
+}
+
+// Asks where to save a CSV file. An e2e build returns the path a scenario put
+// on the window instead of opening the dialog.
+export async function saveCsvFile(defaultName: string): Promise<string | null> {
+  if (import.meta.env.VITE_E2E && window.__zaimuSavePath) {
+    const path = window.__zaimuSavePath;
+    window.__zaimuSavePath = undefined;
+    return path;
+  }
+  const selected = await save({
+    defaultPath: defaultName,
+    filters: [{ name: 'CSV', extensions: ['csv'] }],
+  });
+  return typeof selected === 'string' ? selected : null;
 }
