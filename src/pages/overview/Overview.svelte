@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ChevronLeft, ChevronRight, Plus } from '@lucide/svelte';
-  import { api, type Entry, type MonthSummary } from '$lib/api';
+  import { api, type Entry, type MonthSummary, type TithingSummary } from '$lib/api';
   import { Button } from '$lib/components/ui/button';
   import { today } from '$lib/dates';
   import { addMonths, isCurrentMonth, monthName, monthOf } from '$lib/entries';
@@ -12,11 +12,13 @@
   import EnvelopeDonut from './EnvelopeDonut.svelte';
   import RecentEntries from './RecentEntries.svelte';
   import SpendingChart from './SpendingChart.svelte';
+  import TithingBlock from './TithingBlock.svelte';
 
   let { onnavigate, visit = 0 }: { onnavigate: (page: Page) => void; visit?: number } = $props();
 
   let month = $state(monthOf(today()));
   let summary = $state<MonthSummary | null>(null);
+  let tithing = $state<TithingSummary | null>(null);
   let entries = $state<Entry[]>([]);
   let error = $state('');
   let formOpen = $state(false);
@@ -34,13 +36,19 @@
     const token = ++loadToken;
     error = '';
     try {
-      const [nextSummary, nextEntries] = await Promise.all([api.monthSummary(forMonth), api.listEntries(forMonth)]);
+      const [nextSummary, nextTithing, nextEntries] = await Promise.all([
+        api.monthSummary(forMonth),
+        api.tithingSummary(),
+        api.listEntries(forMonth),
+      ]);
       if (token !== loadToken) return;
       summary = nextSummary;
+      tithing = nextTithing;
       entries = nextEntries;
     } catch (value) {
       if (token !== loadToken) return;
       summary = null;
+      tithing = null;
       entries = [];
       error = messageOf(value);
     }
@@ -110,7 +118,10 @@
       </div>
       <Carousel {slides} />
       <EnvelopeDonut {summary} />
-      <div class="col-span-2">
+      {#if tithing}
+        <TithingBlock summary={tithing} />
+      {/if}
+      <div class={tithing ? '' : 'col-span-2'}>
         <RecentEntries entries={recent} onviewall={() => onnavigate('entries')} />
       </div>
     </div>

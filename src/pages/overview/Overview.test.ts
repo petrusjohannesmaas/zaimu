@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { mockIPC } from '@tauri-apps/api/mocks';
-import type { Entry, MonthSummary } from '$lib/api';
+import type { Entry, MonthSummary, TithingSummary } from '$lib/api';
 import Overview from './Overview.svelte';
 
 function summary(overrides: Partial<MonthSummary> = {}): MonthSummary {
@@ -37,6 +37,17 @@ function summary(overrides: Partial<MonthSummary> = {}): MonthSummary {
   };
 }
 
+function tithing(): TithingSummary {
+  return {
+    categoryName: 'Tithing',
+    incomeCents: 1_000_000,
+    tithedCents: 80_000,
+    percentTenths: 80,
+    remainingCents: 20_000,
+    reached: false,
+  };
+}
+
 function entry(id: number, note: string): Entry {
   return {
     id,
@@ -51,9 +62,10 @@ function entry(id: number, note: string): Entry {
   };
 }
 
-function backend(monthSummary: MonthSummary, entries: Entry[]) {
+function backend(monthSummary: MonthSummary, entries: Entry[], tithingSummary: TithingSummary | null = tithing()) {
   mockIPC((command) => {
     if (command === 'month_summary') return monthSummary;
+    if (command === 'tithing_summary') return tithingSummary;
     if (command === 'list_entries') return entries;
     return undefined;
   });
@@ -73,6 +85,8 @@ describe('Overview', () => {
     expect(screen.getByTestId('donut-total').textContent).toBe('R125.00');
     expect(screen.getByTestId('carousel').getAttribute('data-slide')).toBe('spent');
     expect(screen.getByTestId('carousel-headline').textContent).toBe('R125.00');
+    expect(screen.getByTestId('tithing-percent').textContent).toBe('8.0%');
+    expect(screen.getByTestId('tithing-remaining').textContent).toContain('R200.00 to reach 10%');
 
     const categories = screen.getAllByTestId('top-categories')[0].querySelectorAll('li');
     expect([...categories].map((item) => item.textContent?.trim())).toEqual(['Coffee R50.00', 'Groceries R50.00']);
@@ -96,10 +110,19 @@ describe('Overview', () => {
     expect(screen.getByTestId('chart-total').textContent).toBe('R0.00');
   });
 
+  it('hides the tithing block when the category is archived', async () => {
+    backend(summary(), [], null);
+    render(Overview, { onnavigate: () => {} });
+
+    await screen.findByTestId('chart-total');
+    expect(screen.queryByTestId('tithing-block')).toBeNull();
+  });
+
   it('reloads when the page is opened again', async () => {
     let current = summary({ entryCount: 0, spentCents: 0, envelopes: [], topCategories: [] });
     mockIPC((command) => {
       if (command === 'month_summary') return current;
+      if (command === 'tithing_summary') return null;
       if (command === 'list_entries') return [];
       return undefined;
     });

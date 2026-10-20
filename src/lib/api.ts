@@ -62,6 +62,15 @@ export type CategoryTotal = {
   cents: number;
 };
 
+export type TithingSummary = {
+  categoryName: string;
+  incomeCents: number;
+  tithedCents: number;
+  percentTenths: number;
+  remainingCents: number;
+  reached: boolean;
+};
+
 export type MonthSummary = {
   month: string;
   entryCount: number;
@@ -87,6 +96,7 @@ export const api = {
   updateEntry: (id: number, input: EntryInput) => call<void>('update_entry', { id, input }),
   deleteEntry: (id: number) => call<void>('delete_entry', { id }),
   monthSummary: (month: string) => call<MonthSummary>('month_summary', { month }),
+  tithingSummary: () => call<TithingSummary | null>('tithing_summary'),
   listCategories: () => call<Category[]>('list_categories'),
   addCategory: (input: CategoryInput) => call<number>('add_category', { input }),
   updateCategory: (id: number, input: CategoryInput) => call<void>('update_category', { id, input }),

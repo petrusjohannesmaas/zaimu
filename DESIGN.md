@@ -44,7 +44,7 @@ src-tauri/src/
   db.rs                    opens zaimu.db, runs the migrations, the daily backup
   paths.rs                 the data folder, with the e2e override
   clock.rs                 today's date, which an e2e build can set
-  overview.rs              one month's totals for the Overview
+  overview.rs, tithing.rs  one month's totals and the tithing block
   entries.rs, categories.rs, savings.rs, wishes.rs, streak.rs, reflections.rs, images.rs, export.rs
   error.rs                 AppError { kind, message }
 features/                  Gherkin scenarios, step definitions and fixtures
@@ -129,7 +129,7 @@ A build with the `wdio` cargo feature reads `ZAIMU_E2E_DIR`. When it is set, the
 
 | Layer | Command | Covers |
 |---|---|---|
-| Rust unit | `cargo test --manifest-path src-tauri/Cargo.toml` | Migrations, seeding, backups, the month summary, pots, allocation, burns, rebalances, the streak, images and CSV, against temporary folders and in-memory databases |
+| Rust unit | `cargo test --manifest-path src-tauri/Cargo.toml` | Migrations, seeding, backups, the month summary, tithing, pots, allocation, burns, rebalances, the streak, images and CSV, against temporary folders and in-memory databases |
 | Frontend unit and component | `npm test` | Vitest in jsdom with `@testing-library/svelte`. `mockIPC` fakes the backend |
 | End-to-end | `npm run test:e2e` | Gherkin scenarios in `features/` run by WebdriverIO and Cucumber against a debug build |
 

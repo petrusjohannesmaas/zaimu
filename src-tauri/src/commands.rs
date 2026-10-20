@@ -7,6 +7,7 @@ use crate::db::Database;
 use crate::entries::{self, Entry, EntryInput};
 use crate::error::AppError;
 use crate::overview::{self, MonthSummary};
+use crate::tithing::{self, TithingSummary};
 #[cfg(feature = "wdio")]
 use tauri::Manager;
 use tauri::State;
@@ -48,6 +49,12 @@ pub async fn delete_entry(id: i64, database: State<'_, Database>) -> Result<(), 
 #[tauri::command]
 pub async fn month_summary(month: String, database: State<'_, Database>) -> Result<MonthSummary, AppError> {
     database.with(|connection| overview::month_summary(connection, &month))
+}
+
+/// Tithing against all income, or nothing when the category is archived.
+#[tauri::command]
+pub async fn tithing_summary(database: State<'_, Database>) -> Result<Option<TithingSummary>, AppError> {
+    database.with(|connection| tithing::tithing_summary(connection))
 }
 
 /// Every category, spending first.

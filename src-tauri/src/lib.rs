@@ -6,6 +6,8 @@ pub mod entries;
 pub mod error;
 pub mod overview;
 pub mod paths;
+pub mod savings;
+pub mod tithing;
 
 use tauri::Manager;
 
@@ -36,6 +38,7 @@ pub fn run() {
             commands::update_entry,
             commands::delete_entry,
             commands::month_summary,
+            commands::tithing_summary,
             commands::list_categories,
             commands::add_category,
             commands::update_category,
