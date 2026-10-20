@@ -9,6 +9,13 @@ pub struct Paths {
     pub e2e: bool,
 }
 
+impl Paths {
+    /// The wish images and profile photo.
+    pub fn images_dir(&self) -> PathBuf {
+        self.data_dir.join("images")
+    }
+}
+
 /// Works out the paths from the app data folder. A usable `e2e_dir` replaces
 /// it, so a test run never touches real data.
 pub fn resolve_paths(data_dir: &Path, e2e_dir: Option<&Path>) -> Paths {

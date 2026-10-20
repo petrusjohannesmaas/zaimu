@@ -4,6 +4,7 @@ pub mod commands;
 pub mod db;
 pub mod entries;
 pub mod error;
+pub mod images;
 pub mod overview;
 pub mod paths;
 pub mod savings;
@@ -18,6 +19,7 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
             let paths = paths::resolve(&app.path().app_data_dir()?);
             let clock = clock::Clock::default();
@@ -49,6 +51,13 @@ pub fn run() {
             commands::update_wish,
             commands::reorder_wishes,
             commands::delete_wish,
+            commands::prepare_wish_image,
+            commands::prepare_wish_image_file,
+            commands::read_clipboard_image,
+            commands::set_wish_image,
+            commands::update_wish_crop,
+            commands::read_wish_image,
+            commands::read_wish_thumb,
             commands::list_categories,
             commands::add_category,
             commands::update_category,

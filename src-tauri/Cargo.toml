@@ -24,6 +24,9 @@ rusqlite = { version = "0.40", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = "0.4"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+base64 = "0.22"
+tauri-plugin-clipboard-manager = "2"
 
 # The WebdriverIO plugins are behind an optional feature, so a normal build
 # never compiles them.
@@ -40,3 +43,16 @@ optional = true
 
 [dev-dependencies]
 tempfile = "3"
+
+# Image work is very slow unoptimised, and the e2e run uses a debug build.
+[profile.dev.package.image]
+opt-level = 3
+
+[profile.dev.package.png]
+opt-level = 3
+
+[profile.dev.package.zune-jpeg]
+opt-level = 3
+
+[profile.dev.package.image-webp]
+opt-level = 3

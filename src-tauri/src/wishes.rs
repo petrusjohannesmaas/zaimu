@@ -154,6 +154,60 @@ pub fn delete_wish(connection: &Connection, id: i64) -> Result<(), AppError> {
     Ok(())
 }
 
+/// The stored image file name and crop for one wish.
+pub fn image_info(connection: &Connection, id: i64) -> Result<(String, crate::images::Crop), AppError> {
+    let row = connection
+        .query_row(
+            "SELECT image, crop_x, crop_y, crop_size FROM wishes WHERE id = ?1",
+            [id],
+            |row| {
+                Ok((
+                    row.get::<_, Option<String>>(0)?,
+                    row.get::<_, Option<f64>>(1)?,
+                    row.get::<_, Option<f64>>(2)?,
+                    row.get::<_, Option<f64>>(3)?,
+                ))
+            },
+        )
+        .optional()
+        .map_err(AppError::from)?;
+    match row {
+        None => Err(AppError::not_found("That wish does not exist")),
+        Some((None, ..)) => Err(AppError::invalid("That wish has no image")),
+        Some((Some(file), Some(x), Some(y), Some(size))) => {
+            Ok((file, crate::images::Crop { x, y, size }))
+        }
+        Some(_) => Err(AppError::invalid("That wish has no crop")),
+    }
+}
+
+/// Stores the image file name and crop on one wish.
+pub fn set_image_info(
+    connection: &Connection,
+    id: i64,
+    file: &str,
+    crop: crate::images::Crop,
+) -> Result<(), AppError> {
+    let changed = connection
+        .execute(
+            "UPDATE wishes SET image = ?2, crop_x = ?3, crop_y = ?4, crop_size = ?5 WHERE id = ?1",
+            params![id, file, crop.x, crop.y, crop.size],
+        )
+        .map_err(AppError::from)?;
+    if changed == 0 {
+        return Err(AppError::not_found("That wish does not exist"));
+    }
+    Ok(())
+}
+
+/// Checks that a wish exists, before an image is written for it.
+pub fn check_exists(connection: &Connection, id: i64) -> Result<(), AppError> {
+    let found: bool = connection
+        .query_row("SELECT EXISTS(SELECT 1 FROM wishes WHERE id = ?1)", [id], |row| row.get(0))
+        .map_err(AppError::from)?;
+    if found { Ok(()) } else { Err(AppError::not_found("That wish does not exist")) }
+}
+
 /// The clock decides how long a wish has been on the list. The first day
 /// counts as day one.
 fn days_on_list(created_on: &str, today: NaiveDate) -> i64 {

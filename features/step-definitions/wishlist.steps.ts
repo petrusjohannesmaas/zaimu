@@ -1,63 +1,23 @@
 import { Given, Then, When } from '@wdio/cucumber-framework';
-import { backend, settle } from './helpers';
+import { backend, gone, setField, settle, showsError } from './helpers';
 
 function cents(amount: string): number {
   return Math.round(Number(amount.replace(/,/g, '')) * 100);
 }
 
-async function setField(testid: string, value: string) {
-  await browser.waitUntil(
-    () =>
-      browser.execute((id) => {
-        const forms = [...document.querySelectorAll<HTMLElement>('[data-testid="wish-form"]')].filter(
-          (form) => form.getClientRects().length > 0,
-        );
-        return forms.at(-1)?.querySelector(`[data-testid="${id}"]`) !== null;
-      }, testid),
-    { timeout: 10_000, timeoutMsg: `No visible wish form has a ${testid} field` },
-  );
-  await browser.execute(
-    (id, wanted) => {
-      // A closing dialog can stay in the DOM for a moment, so write to the
-      // visible form, not the first match.
-      const forms = [...document.querySelectorAll<HTMLElement>('[data-testid="wish-form"]')].filter(
-        (form) => form.getClientRects().length > 0,
-      );
-      const scope: ParentNode = forms.at(-1) ?? document;
-      const input = scope.querySelector<HTMLElement>(`[data-testid="${id}"]`) as HTMLInputElement | null;
-      if (!input) throw new Error(`No field called ${id}`);
-      input.value = wanted;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    },
-    testid,
-    value,
-  );
-  await browser.waitUntil(
-    () =>
-      browser.execute((id, wanted) => {
-        const forms = [...document.querySelectorAll<HTMLElement>('[data-testid="wish-form"]')].filter(
-          (form) => form.getClientRects().length > 0,
-        );
-        const input = forms.at(-1)?.querySelector<HTMLInputElement>(`[data-testid="${id}"]`);
-        return input?.value === wanted;
-      }, testid, value),
-    { timeout: 5_000, timeoutMsg: `The ${testid} field did not take ${value}` },
-  );
-}
-
-async function visibleForm() {
-  const forms = await $$('[data-testid="wish-form"]');
-  for (const form of forms) {
-    if (await form.isDisplayed()) return form;
-  }
-  return null;
-}
-
 async function saveVisibleWish() {
-  const form = await visibleForm();
-  if (!form) throw new Error('No wish form is open');
-  await (await form.$('[data-testid="wish-save"]')).click();
+  // Click in the page rather than by coordinates: the cropper can still change
+  // the dialog's height while the image loads.
+  const clicked = await browser.execute(() => {
+    const forms = [...document.querySelectorAll<HTMLElement>('[data-testid="wish-form"]')].filter(
+      (form) => form.getClientRects().length > 0,
+    );
+    const button = forms.at(-1)?.querySelector<HTMLButtonElement>('[data-testid="wish-save"]');
+    if (!button) return false;
+    button.click();
+    return true;
+  });
+  if (!clicked) throw new Error('No wish form is open');
 }
 
 async function wishCard(title: string) {
@@ -71,14 +31,16 @@ async function wishCard(title: string) {
 
 async function formClosed() {
   try {
-    await browser.waitUntil(async () => (await visibleForm()) === null, {
+    await browser.waitUntil(() => gone('wish-form'), {
       timeout: 10_000,
       timeoutMsg: 'The wish form did not close',
     });
   } catch (error) {
-    const form = await visibleForm();
-    const reason = form ? await form.$('[data-testid="wish-error"]') : null;
-    if (reason && (await reason.isExisting())) throw new Error(`The wish form stayed open: ${await reason.getText()}`);
+    const forms = await $$('[data-testid="wish-form"]');
+    for (const form of forms) {
+      const reason = await form.$('[data-testid="wish-error"]');
+      if (await reason.isExisting()) throw new Error(`The wish form stayed open: ${await reason.getText()}`);
+    }
     throw error;
   }
 }
@@ -86,8 +48,8 @@ async function formClosed() {
 async function addWish(title: string, price: string) {
   await $('[data-testid="add-wish"]').click();
   await $('[data-testid="wish-form"]').waitForDisplayed({ timeout: 10_000 });
-  await setField('wish-title', title);
-  await setField('wish-price', price);
+  await setField('wish-form', 'wish-title', title);
+  await setField('wish-form', 'wish-price', price);
   await saveVisibleWish();
   await formClosed();
   await settle();
@@ -103,24 +65,37 @@ When('I start adding a wish', async () => {
 });
 
 When(/^I enter the wish "([^"]+)" costing "([^"]+)"$/, async (title: string, price: string) => {
-  await setField('wish-title', title);
-  await setField('wish-price', price);
+  await setField('wish-form', 'wish-title', title);
+  await setField('wish-form', 'wish-price', price);
 });
 
 When(/^I give it the link "([^"]+)"$/, async (link: string) => {
-  await setField('wish-link', link);
+  await setField('wish-form', 'wish-link', link);
 });
 
 When(/^I give it the note "([^"]+)"$/, async (note: string) => {
-  await setField('wish-note', note);
+  await setField('wish-form', 'wish-note', note);
 });
 
 When('I save the wish', async () => {
   await saveVisibleWish();
-  await browser.waitUntil(
-    async () => (await visibleForm()) === null || (await (await visibleForm())!.$('[data-testid="wish-error"]').isExisting()),
-    { timeout: 10_000, timeoutMsg: 'The wish form neither closed nor showed a reason' },
-  );
+  try {
+    await browser.waitUntil(async () => (await gone('wish-form')) || (await showsError('wish-form', 'wish-error')), {
+      timeout: 20_000,
+      timeoutMsg: 'The wish form neither closed nor showed a reason',
+    });
+  } catch (error) {
+    const forms = await $$('[data-testid="wish-form"]');
+    for (const form of forms) {
+      if (!(await form.isDisplayed())) continue;
+      const save = await form.$('[data-testid="wish-save"]');
+      const reason = await form.$('[data-testid="wish-error"]');
+      throw new Error(
+        `The wish form stayed open: save disabled=${await save.getAttribute('disabled')}, reason=${(await reason.isExisting()) ? await reason.getText() : 'none'}`,
+      );
+    }
+    throw error;
+  }
 });
 
 When(/^I add a wish called "([^"]+)" costing "([^"]+)"$/, async (title: string, price: string) => {

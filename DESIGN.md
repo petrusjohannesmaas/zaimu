@@ -119,7 +119,11 @@ A day counts if it has an entry or a `quiet_days` row. The streak is the run of 
 
 ## Images
 
-Wish images and the profile photo come in by pasting, dropping a file, or the open dialog. The frontend sends the bytes, or the dropped file's path, to Rust. `images.rs` decodes PNG, JPEG or WebP and saves `images/<id>.jpg`, scaled so the long side is at most 1,600 px. The crop square is stored as numbers, and `images/<id>-thumb.jpg` is cut from it at 512 px. Re-cropping cuts a new thumbnail from the kept original. The frontend reads image bytes through a command and shows them as blob URLs, so the app needs no asset protocol.
+Wish images and the profile photo come in by pasting, dropping a file, or the open dialog. The frontend sends the bytes, or the dropped file's path, to Rust. `images.rs` decodes PNG, JPEG or WebP and saves `images/<id>.jpg`, scaled so the long side is at most 1,600 px. The crop square is stored as fractions: `crop_x` and `crop_y` of the width and height, and `crop_size` of the shorter side, each between 0 and 1. `images/<id>-thumb.jpg` is cut from that square at 512 px. Re-cropping cuts a new thumbnail from the kept original. The frontend reads image bytes through a command and shows them as blob URLs, so the app needs no asset protocol.
+
+The paste handler uses an image file from `clipboardData` when the event carries one. WebKitGTK does not always put the image there, so otherwise it reads the clipboard through `tauri-plugin-clipboard-manager`'s `read_image`. Drops use Tauri's drag-and-drop window event, which gives file paths. Deleting a wish deletes its two files. An e2e build's `platform.ts` returns the path a scenario puts on `window.__zaimuImagePath` instead of opening the dialog.
+
+The crop tool works in display pixels and stores the fractions. It drags and zooms only inside the image; Rust checks the crop again and refuses one outside the original.
 
 ## End-to-end overrides
 
@@ -146,4 +150,7 @@ A build with the `wdio` cargo feature reads `ZAIMU_E2E_DIR`. When it is set, the
 - 19 October 2026. The pots are sums over stored entry columns, so the history explains every rand and no balance can drift.
 - 19 October 2026. A burn's split between the pots is stored on the entry when it is saved, because working it out again later would depend on the order of entries.
 - 19 October 2026. Images are processed in Rust with the `image` crate, so cropping is tested with `cargo test` and does not depend on WebKitGTK's canvas encoders.
+- 20 October 2026. The crop is stored as fractions of the image, so a kept original and its crop stay together whatever size the original is.
+- 20 October 2026. A paste uses the event's image when it has one and otherwise reads the clipboard through `tauri-plugin-clipboard-manager`, because WebKitGTK does not reliably carry image data on the paste event.
+- 20 October 2026. The kept original is a JPEG at most 1,600 px on its long side, and each thumbnail is a 512 px JPEG square.
 - 19 October 2026. The window's minimum size is 1024 × 640 while every screen is designed for 1366 × 768. A minimum of 1366 × 768 cannot fit on a 768-pixel-high screen with a status bar.

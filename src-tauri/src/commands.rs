@@ -6,7 +6,9 @@ use crate::clock::Clock;
 use crate::db::Database;
 use crate::entries::{self, Entry, EntryInput};
 use crate::error::AppError;
+use crate::images::{self, Crop, PreparedImage, WishImage};
 use crate::overview::{self, MonthSummary};
+use crate::paths::Paths;
 use crate::savings::{self, BurnInput, BurnResult, Pots, RebalancePreview, RebalanceResult};
 use crate::tithing::{self, TithingSummary};
 use crate::wishes::{self, Wish, WishInput};
@@ -118,10 +120,98 @@ pub async fn reorder_wishes(ids: Vec<i64>, database: State<'_, Database>) -> Res
     database.with(|connection| wishes::reorder_wishes(connection, &ids))
 }
 
-/// Removes an active wish, leaving its money to the wishes after it.
+/// Removes an active wish, leaving its money to the wishes after it, and
+/// deletes its image files.
 #[tauri::command]
-pub async fn delete_wish(id: i64, database: State<'_, Database>) -> Result<(), AppError> {
-    database.with(|connection| wishes::delete_wish(connection, id))
+pub async fn delete_wish(
+    id: i64,
+    database: State<'_, Database>,
+    paths: State<'_, Paths>,
+) -> Result<(), AppError> {
+    database.with(|connection| wishes::delete_wish(connection, id))?;
+    images::delete(&paths.images_dir(), id)
+}
+
+/// Scales and encodes a pasted or dropped image for the crop tool.
+#[tauri::command]
+pub async fn prepare_wish_image(bytes: Vec<u8>) -> Result<PreparedImage, AppError> {
+    images::prepare(&bytes)
+}
+
+/// Reads an image file and prepares it for the crop tool.
+#[tauri::command]
+pub async fn prepare_wish_image_file(path: String) -> Result<PreparedImage, AppError> {
+    images::prepare_file(std::path::Path::new(&path))
+}
+
+/// Reads an image from the clipboard, for a paste whose event carried none.
+#[tauri::command]
+pub async fn read_clipboard_image(app: tauri::AppHandle) -> Result<PreparedImage, AppError> {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    let image = app
+        .clipboard()
+        .read_image()
+        .map_err(|error| AppError::invalid(format!("There is no image on the clipboard: {error}")))?;
+    images::prepare_rgba(image.rgba(), image.width(), image.height())
+}
+
+/// Stores a prepared image and its crop on a wish.
+#[tauri::command]
+pub async fn set_wish_image(
+    id: i64,
+    data: String,
+    crop: Crop,
+    database: State<'_, Database>,
+    paths: State<'_, Paths>,
+) -> Result<WishImage, AppError> {
+    database.with(|connection| {
+        wishes::check_exists(connection, id)?;
+        let image = images::store(&paths.images_dir(), id, &data, crop)?;
+        wishes::set_image_info(connection, id, &images::file_name(id), crop)?;
+        Ok(image)
+    })
+}
+
+/// Cuts a new thumbnail from the kept original.
+#[tauri::command]
+pub async fn update_wish_crop(
+    id: i64,
+    crop: Crop,
+    database: State<'_, Database>,
+    paths: State<'_, Paths>,
+) -> Result<WishImage, AppError> {
+    database.with(|connection| {
+        wishes::image_info(connection, id)?;
+        let image = images::recrop(&paths.images_dir(), id, crop)?;
+        wishes::set_image_info(connection, id, &images::file_name(id), crop)?;
+        Ok(image)
+    })
+}
+
+/// The kept original and its thumbnail, for cropping and the full view.
+#[tauri::command]
+pub async fn read_wish_image(
+    id: i64,
+    database: State<'_, Database>,
+    paths: State<'_, Paths>,
+) -> Result<WishImage, AppError> {
+    database.with(|connection| {
+        let (_, crop) = wishes::image_info(connection, id)?;
+        images::read(&paths.images_dir(), id, crop)
+    })
+}
+
+/// The 512 px thumbnail for a wish card.
+#[tauri::command]
+pub async fn read_wish_thumb(
+    id: i64,
+    database: State<'_, Database>,
+    paths: State<'_, Paths>,
+) -> Result<String, AppError> {
+    database.with(|connection| {
+        wishes::image_info(connection, id)?;
+        images::read_thumb(&paths.images_dir(), id)
+    })
 }
 
 /// Every category, spending first.
@@ -185,6 +275,7 @@ pub async fn e2e_reset(
     app: tauri::AppHandle,
 ) -> Result<(), AppError> {
     database.with(|connection| crate::db::reset(connection))?;
+    crate::images::clear(&paths.images_dir())?;
     let mut files = vec![
         paths.data_dir.join("settings.e2e.json"),
         paths.data_dir.join("settings.json"),

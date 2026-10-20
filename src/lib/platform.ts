@@ -1,4 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { open } from '@tauri-apps/plugin-dialog';
 import { openUrl as openUrlInBrowser } from '@tauri-apps/plugin-opener';
 import { LazyStore } from '@tauri-apps/plugin-store';
 
@@ -39,4 +41,28 @@ export async function call<T = void>(command: string, args?: Record<string, unkn
 // Opens a wish's link in the default browser.
 export async function openUrl(url: string): Promise<void> {
   await openUrlInBrowser(url);
+}
+
+// Picks an image for a wish. An e2e build returns the path the scenario put on
+// the window instead of opening the dialog.
+export async function pickImageFile(): Promise<string | null> {
+  if (import.meta.env.VITE_E2E && window.__zaimuImagePath) {
+    const path = window.__zaimuImagePath;
+    window.__zaimuImagePath = undefined;
+    return path;
+  }
+  const selected = await open({
+    multiple: false,
+    directory: false,
+    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+  });
+  return typeof selected === 'string' ? selected : null;
+}
+
+// Calls the handler when files are dropped on the window. Returns the function
+// that stops listening.
+export async function onFileDrop(handler: (paths: string[]) => void): Promise<() => void> {
+  return getCurrentWebview().onDragDropEvent((event) => {
+    if (event.payload.type === 'drop') handler(event.payload.paths);
+  });
 }

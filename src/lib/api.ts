@@ -1,6 +1,7 @@
 // One typed function per backend command. Amounts cross the boundary as
 // integer cents and dates as local ISO days.
 import { call } from './platform';
+import type { Crop } from './crop';
 
 export type EntryKind = 'spent' | 'received';
 export type Envelope = 'need' | 'want' | 'saving' | 'surprise';
@@ -122,6 +123,24 @@ export type WishInput = {
   note: string;
 };
 
+export type PreparedImage = {
+  data: string;
+  width: number;
+  height: number;
+};
+
+export type WishImage = {
+  original: string;
+  thumb: string;
+  width: number;
+  height: number;
+  cropX: number;
+  cropY: number;
+  cropSize: number;
+};
+
+export type { Crop };
+
 export type BurnInput = {
   date: string;
   envelope: Envelope | null;
@@ -173,6 +192,14 @@ export const api = {
   updateWish: (id: number, input: WishInput) => call<void>('update_wish', { id, input }),
   reorderWishes: (ids: number[]) => call<void>('reorder_wishes', { ids }),
   deleteWish: (id: number) => call<void>('delete_wish', { id }),
+  prepareWishImage: (bytes: number[]) => call<PreparedImage>('prepare_wish_image', { bytes }),
+  prepareWishImageFile: (path: string) => call<PreparedImage>('prepare_wish_image_file', { path }),
+  readClipboardImage: () => call<PreparedImage>('read_clipboard_image'),
+  setWishImage: (id: number, data: string, crop: Crop) =>
+    call<WishImage>('set_wish_image', { id, data, crop }),
+  updateWishCrop: (id: number, crop: Crop) => call<WishImage>('update_wish_crop', { id, crop }),
+  readWishImage: (id: number) => call<WishImage>('read_wish_image', { id }),
+  readWishThumb: (id: number) => call<string>('read_wish_thumb', { id }),
   listCategories: () => call<Category[]>('list_categories'),
   addCategory: (input: CategoryInput) => call<number>('add_category', { input }),
   updateCategory: (id: number, input: CategoryInput) => call<void>('update_category', { id, input }),
