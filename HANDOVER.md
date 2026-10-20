@@ -3,10 +3,11 @@
 20 October 2026. Branch `1-tauri-rebuild`, from `main`.
 
 The rebuild is in progress. Five of the fifteen sub-issues are finished and sit
-in Review (#2 to #6), and the next one is #7, the Overview. Finished sub-issues
-stay open in Review until `/archive`; they are not closed or marked Done. The
-parent issue #1 stays In Progress while sub-issues remain, and moves to Review
-when all fifteen are finished.
+in Review (#2 to #6). #7, the Overview, is written and committed, but its Rust
+and end-to-end suites have not run yet, so it is still In Progress. Finished
+sub-issues stay open in Review until `/archive`; they are not closed or marked
+Done. The parent issue #1 stays In Progress while sub-issues remain, and moves
+to Review when all fifteen are finished.
 
 ## Finished, in Review
 
@@ -92,18 +93,43 @@ Commit `1172227`.
 - Renaming a category renames it on past entries through the join in
   `list_entries`; past entries keep their stored envelope.
 
+### Overview: header, charts, recent entries and carousel (#7)
+
+Commit `716ee56`. Written, not yet verified.
+
+- `src-tauri/src/overview.rs` adds `month_summary(month)`: cumulative spending
+  for every day of the month and the month before, all four envelope totals,
+  the three largest categories, and the want share, surprise share with its
+  top category, and the change from last month.
+- `src/pages/overview/Overview.svelte` has the month arrows, Add entry, and
+  placeholder areas for the streak and profile. It shows the area chart and
+  the envelope donut through shadcn-svelte's Chart (LayerChart), the five
+  newest entries, and View all opens Entries.
+- `Carousel.svelte` advances every 6 seconds, pauses while the pointer is over
+  it, changes with the dots and arrows, and stays still under reduced motion.
+  `src/lib/overview.ts` turns the summary into the seven slides and the
+  empty-month slide.
+- Placeholder WebP files for the five carousel slides sit in
+  `src/assets/illustrations/` until the owner's files arrive.
+- `npm test`: 48 passed in 11 files. `cargo test` and `npm run test:e2e` have
+  not run since this commit, because the machine was busy. Run both before
+  moving #7 to Review.
+
 ## Tests at this point
 
-- `cargo test --manifest-path src-tauri/Cargo.toml`: 47 passed.
-- `npm test`: 35 passed in 8 files.
+- `cargo test --manifest-path src-tauri/Cargo.toml`: 47 passed. #7's new Rust
+  tests have not run yet.
+- `npm test`: 48 passed in 11 files.
 - `npm run test:e2e`: all 5 feature files pass, 194 Cucumber steps in total
-  (app-window 6, appearance 38, categories 45, entries 80, shell 25).
+  (app-window 6, appearance 38, categories 45, entries 80, shell 25). The
+  overview feature has not run yet.
 
 ## Next
 
-Take the sub-issues in order: #7 Overview, #8 tithing, #9 savings, #10
-wishlist, #11 images, #12 wish funding, #13 streak, #14 reflection, #15
-profile, #16 CSV export.
+Run `cargo test` and `npm run test:e2e` for #7, fix anything they find, tick
+its boxes and move it to Review. Then take the sub-issues in order: #8
+tithing, #9 savings, #10 wishlist, #11 images, #12 wish funding, #13 streak,
+#14 reflection, #15 profile, #16 CSV export.
 
 Each one follows the same loop: write the Gherkin scenarios for UI work, write
 the unit tests and watch them fail, write the smallest code that passes, run
