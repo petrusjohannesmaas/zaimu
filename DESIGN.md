@@ -72,6 +72,7 @@ scripts/install-desktop.sh npm run desktop:install
 
 - `src/lib/platform.ts` wraps every Tauri call: `invoke`, the store, the dialogs, the opener and drag and drop events. Components never import `@tauri-apps/*`. The clipboard is read in Rust, through the `read_clipboard_image` command.
 - Settings live in `settings.json` in the data folder through `LazyStore`: `theme`, `accent`, `profile` (`name`, `subtitle`, `photo`) and `lastCategoryId`. E2e builds use `settings.e2e.json`.
+- A failed settings save shows where it happened. On Appearance and Profile it shows on the page. If the entry or burn form stores its entry but cannot remember the last-used category, the form stays open with its fields disabled, says the entry was saved, and closes on Close. The page that opened the form hears about the entry once, however the form closes. A failed load at start-up falls back to the defaults and shows a message above the content.
 
 ## Backend
 

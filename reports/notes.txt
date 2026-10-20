@@ -5,6 +5,9 @@ DEFERRED
 - 19 October 2026 | #1 | AI image classification of receipts. | A planned upgrade.
 - 19 October 2026 | #1 | Packaging and installing Zaimu on a second machine, with its own data. | Needs its own issue.
 - 19 October 2026 | #1 | Special savings account types, such as retirement savings that cannot fund wishes or burns. | All savings count as spendable for now.
+- 20 October 2026 | #1 | Sidebar spacing: the logo and icons sit 24 px from the window edge but touch the content panel. The sidebar centres them in its full 96 px width while the panel overlaps it by 24 px (`-ml-6` in `src/App.svelte`). Fix by padding the sidebar's right side by the overlap and widening it, with an e2e check that both gaps match. | The owner chose to fix it later.
+- 20 October 2026 | #1 | Should the GPL-3 `LICENSE` file come back? Commit 040d634 deleted it with the prototype, no issue asked for that, and `Cargo.toml` has `license = ""`. | Open question from /verify.
+- 20 October 2026 | #1 | Remove `HANDOVER.md`, moving any lasting notes (WebKitGTK driver quirks, the e2e port) into `DESIGN.md`. It holds progress and status, which the workflow keeps out of the repository, and it has uncommitted edits that were left out of the pull request. | Open question from /verify.
 OUT OF SCOPE
 - 19 October 2026 | #1 | Desktop notifications and reminders. | Deferred, next priority.
 - 19 October 2026 | #1 | Budgeting and a payday-based month. | Deferred.
