@@ -133,6 +133,12 @@ The Overview header shows the current run beside a flame. Clicking it opens a Mo
 
 One `reflections` row per month: `month` as `YYYY-MM` and its text. `save_reflection` trims the text and deletes the row when nothing is left, so the prompt can return. In the first 7 days of a month the Overview asks about the month before, and the card hides once that month has text. A past month's Overview shows its reflection and opens it for editing, with the Kakeibo prompts in the form's placeholder.
 
+## Profile
+
+The settings store's `profile` key holds `name`, `subtitle` and `photo`. The Overview header shows the name and subtitle and, when there is a photo, the picture; otherwise it shows the initials of the first and last name. Without a name it shows "?" and an "Add your name" link that opens Settings, Profile.
+
+The profile picture goes through `images.rs` under the reserved image id zero, so its files are `images/0.jpg` and `images/0-thumb.jpg` and never clash with a wish id. The Profile page uses the same crop tool as a wish image and stores only the cropped thumbnail for the header.
+
 ## Images
 
 Wish images and the profile photo come in by pasting, dropping a file, or the open dialog. The frontend sends the bytes, or the dropped file's path, to Rust. `images.rs` decodes PNG, JPEG or WebP and saves `images/<id>.jpg`, scaled so the long side is at most 1,600 px. The crop square is stored as fractions: `crop_x` and `crop_y` of the width and height, and `crop_size` of the shorter side, each between 0 and 1. `images/<id>-thumb.jpg` is cut from that square at 512 px. Re-cropping cuts a new thumbnail from the kept original. The frontend reads image bytes through a command and shows them as blob URLs, so the app needs no asset protocol.

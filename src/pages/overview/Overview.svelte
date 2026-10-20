@@ -6,7 +6,9 @@
   import { addMonths, isCurrentMonth, monthName, monthOf } from '$lib/entries';
   import { entriesStore } from '$lib/entries.svelte';
   import { carouselSlides, recentEntries } from '$lib/overview';
-  import type { Page } from '$lib/pages';
+  import type { Page, SettingsSection } from '$lib/pages';
+  import { initials } from '$lib/profile';
+  import { settings } from '$lib/settings.svelte';
   import EntryForm from '../../components/EntryForm.svelte';
   import Carousel from './Carousel.svelte';
   import EnvelopeDonut from './EnvelopeDonut.svelte';
@@ -16,7 +18,11 @@
   import StreakCalendar from './StreakCalendar.svelte';
   import TithingBlock from './TithingBlock.svelte';
 
-  let { onnavigate, visit = 0 }: { onnavigate: (page: Page) => void; visit?: number } = $props();
+  let { onnavigate, onopensettings = () => {}, visit = 0 }: {
+    onnavigate: (page: Page) => void;
+    onopensettings?: (section: SettingsSection) => void;
+    visit?: number;
+  } = $props();
 
   let month = $state(monthOf(today()));
   let summary = $state<MonthSummary | null>(null);
@@ -26,6 +32,7 @@
   let entries = $state<Entry[]>([]);
   let wishes = $state<Wish[]>([]);
   let topWishPhoto = $state<string | null>(null);
+  let profilePhoto = $state<string | null>(null);
   let error = $state('');
   let formOpen = $state(false);
   let streakOpen = $state(false);
@@ -34,6 +41,7 @@
   const topWish = $derived(wishes[0] ?? null);
   const slides = $derived(summary ? carouselSlides(summary, savings, topWish, topWishPhoto) : []);
   const recent = $derived(recentEntries(entries));
+  const profile = $derived(settings.profile);
 
   function messageOf(value: unknown): string {
     if (value && typeof value === 'object' && 'message' in value) return String(value.message);
@@ -86,6 +94,26 @@
       })
       .catch(() => {
         if (!cancelled) topWishPhoto = null;
+      });
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  // The profile picture is kept beside the wish images and read as a thumbnail.
+  $effect(() => {
+    if (!profile.photo) {
+      profilePhoto = null;
+      return;
+    }
+    let cancelled = false;
+    api
+      .readProfileThumb()
+      .then((data) => {
+        if (!cancelled) profilePhoto = `data:image/jpeg;base64,${data}`;
+      })
+      .catch(() => {
+        if (!cancelled) profilePhoto = null;
       });
     return () => {
       cancelled = true;
@@ -148,12 +176,39 @@
         <Plus />
         Add entry
       </Button>
-      <div
-        class="grid size-10 place-items-center rounded-full bg-muted text-sm font-medium text-muted-foreground"
-        data-testid="profile-slot"
-        aria-hidden="true"
-      >
-        ?
+      <div class="flex items-center gap-3" data-testid="profile">
+        {#if profile.photo && profilePhoto}
+          <img
+            src={profilePhoto}
+            alt="Your profile"
+            class="size-10 rounded-full object-cover"
+            data-testid="profile-photo"
+          />
+        {:else}
+          <div
+            class="grid size-10 place-items-center rounded-full bg-muted text-sm font-medium text-muted-foreground"
+            data-testid="profile-initials"
+          >
+            {initials(profile.name) || '?'}
+          </div>
+        {/if}
+        {#if profile.name}
+          <div class="max-w-40">
+            <p class="truncate text-sm font-medium" data-testid="profile-name">{profile.name}</p>
+            {#if profile.subtitle}
+              <p class="truncate text-xs text-muted-foreground" data-testid="profile-subtitle">{profile.subtitle}</p>
+            {/if}
+          </div>
+        {:else}
+          <button
+            type="button"
+            class="text-sm underline-offset-4 hover:underline"
+            data-testid="profile-add-name"
+            onclick={() => onopensettings('profile')}
+          >
+            Add your name
+          </button>
+        {/if}
       </div>
     </div>
   </header>

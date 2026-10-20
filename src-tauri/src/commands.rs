@@ -292,6 +292,24 @@ pub async fn read_wish_thumb(
     })
 }
 
+/// Reads a chosen profile picture, ready for the crop tool.
+#[tauri::command]
+pub async fn prepare_profile_image_file(path: String) -> Result<PreparedImage, AppError> {
+    images::prepare_file(std::path::Path::new(&path))
+}
+
+/// Saves the cropped profile picture under its reserved id.
+#[tauri::command]
+pub async fn set_profile_image(data: String, crop: Crop, paths: State<'_, Paths>) -> Result<WishImage, AppError> {
+    images::store(&paths.images_dir(), images::PROFILE_IMAGE_ID, &data, crop)
+}
+
+/// The profile picture's 512 px thumbnail.
+#[tauri::command]
+pub async fn read_profile_thumb(paths: State<'_, Paths>) -> Result<String, AppError> {
+    images::read_thumb(&paths.images_dir(), images::PROFILE_IMAGE_ID)
+}
+
 /// Every category, spending first.
 #[tauri::command]
 pub async fn list_categories(database: State<'_, Database>) -> Result<Vec<Category>, AppError> {

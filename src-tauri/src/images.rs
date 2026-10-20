@@ -21,6 +21,9 @@ pub const MAX_LONG_SIDE: u32 = 1_600;
 /// The side of a thumbnail, in pixels.
 pub const THUMB_SIDE: u32 = 512;
 
+/// The profile photo's id. Wish ids start at 1, so zero is free.
+pub const PROFILE_IMAGE_ID: i64 = 0;
+
 const JPEG_QUALITY: u8 = 90;
 
 /// A prepared image, already scaled and encoded as JPEG, on its way into the

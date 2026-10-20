@@ -180,4 +180,15 @@ describe('Overview', () => {
     await screen.findByTestId('streak-dialog');
     expect(screen.getByTestId('streak-longest').textContent).toContain('Longest streak: 4 days');
   });
+
+  it('offers Add your name until a profile is set', async () => {
+    backend(summary(), []);
+    const onopensettings = vi.fn();
+    render(Overview, { onnavigate: () => {}, onopensettings });
+
+    await waitFor(() => expect(screen.getByTestId('profile-add-name')).toBeTruthy());
+    expect(screen.getByTestId('profile-initials').textContent?.trim()).toBe('?');
+    await fireEvent.click(screen.getByTestId('profile-add-name'));
+    expect(onopensettings).toHaveBeenCalledWith('profile');
+  });
 });

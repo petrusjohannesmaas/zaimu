@@ -3,6 +3,7 @@ import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { open } from '@tauri-apps/plugin-dialog';
 import { openUrl as openUrlInBrowser } from '@tauri-apps/plugin-opener';
 import { LazyStore } from '@tauri-apps/plugin-store';
+import type { Profile } from './profile';
 
 // End-to-end builds keep their own settings file, so test runs never touch the
 // user's settings.
@@ -10,25 +11,33 @@ const store = new LazyStore(import.meta.env.VITE_E2E ? 'settings.e2e.json' : 'se
   autoSave: false,
 });
 
-export type SavedSettings = { theme?: unknown; accent?: unknown; lastCategoryId?: unknown };
+export type SavedSettings = {
+  theme?: unknown;
+  accent?: unknown;
+  lastCategoryId?: unknown;
+  profile?: unknown;
+};
 
 export async function loadSettings(): Promise<SavedSettings> {
-  const [theme, accent, lastCategoryId] = await Promise.all([
+  const [theme, accent, lastCategoryId, profile] = await Promise.all([
     store.get('theme'),
     store.get('accent'),
     store.get('lastCategoryId'),
+    store.get('profile'),
   ]);
-  return { theme, accent, lastCategoryId };
+  return { theme, accent, lastCategoryId, profile };
 }
 
 export async function saveSettings(values: {
   theme: string;
   accent: string;
   lastCategoryId: number | null;
+  profile: Profile;
 }): Promise<void> {
   await store.set('theme', values.theme);
   await store.set('accent', values.accent);
   await store.set('lastCategoryId', values.lastCategoryId);
+  await store.set('profile', values.profile);
   await store.save();
 }
 

@@ -1,14 +1,19 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import type { SettingsSection } from '$lib/pages';
   import Appearance from './Appearance.svelte';
   import Categories from './Categories.svelte';
+  import Profile from './Profile.svelte';
   import Savings from './Savings.svelte';
 
-  const sections = [
+  const sections: { id: SettingsSection; name: string }[] = [
     { id: 'appearance', name: 'Appearance' },
     { id: 'categories', name: 'Categories' },
     { id: 'savings', name: 'Savings' },
-  ] as const;
-  let section = $state<(typeof sections)[number]['id']>('appearance');
+    { id: 'profile', name: 'Profile' },
+  ];
+  let { section: initialSection = 'appearance' }: { section?: SettingsSection } = $props();
+  let section = $state<SettingsSection>(untrack(() => initialSection));
 </script>
 
 <section class="p-8" data-testid="settings-page">
@@ -34,6 +39,8 @@
       <Categories />
     {:else if section === 'savings'}
       <Savings />
+    {:else if section === 'profile'}
+      <Profile />
     {/if}
   </div>
 </section>

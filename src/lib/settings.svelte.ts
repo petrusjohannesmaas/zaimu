@@ -9,10 +9,12 @@ import {
 } from './accents';
 import { DEFAULT_THEME, isThemePreference, resolveTheme, type ThemeId, type ThemePreference } from '../themes';
 import { loadSettings, saveSettings } from './platform';
+import { EMPTY_PROFILE, parseProfile, type Profile } from './profile';
 
 let theme = $state<ThemePreference>(DEFAULT_THEME);
 let accent = $state<AccentId>(DEFAULT_ACCENT);
 let lastCategoryId = $state<number | null>(null);
+let profile = $state<Profile>({ ...EMPTY_PROFILE });
 let systemPrefersDark = $state(false);
 let watched = false;
 
@@ -44,7 +46,7 @@ function watchSystem() {
 let saving: Promise<void> = Promise.resolve();
 
 function save() {
-  const values = { theme, accent, lastCategoryId };
+  const values = { theme, accent, lastCategoryId, profile: { ...profile } };
   saving = saving.catch((error: unknown) => {
     console.error('Could not save settings', error);
   });
@@ -65,6 +67,9 @@ export const settings = {
   get lastCategoryId() {
     return lastCategoryId;
   },
+  get profile(): Profile {
+    return profile;
+  },
 
   // Reads the saved settings and applies them. Unknown values fall back to
   // the defaults.
@@ -77,6 +82,7 @@ export const settings = {
       typeof saved.lastCategoryId === 'number' && Number.isInteger(saved.lastCategoryId)
         ? saved.lastCategoryId
         : null;
+    profile = parseProfile(saved.profile);
     apply();
   },
 
@@ -94,6 +100,11 @@ export const settings = {
 
   setLastCategoryId(id: number) {
     lastCategoryId = id;
+    return save();
+  },
+
+  setProfile(next: Profile) {
+    profile = { ...next };
     return save();
   },
 };

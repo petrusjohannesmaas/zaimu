@@ -54,7 +54,12 @@ describe('settings', () => {
     expect(root.dataset.theme).toBe('dark');
 
     await saved;
-    expect(store.saves.at(-1)).toEqual({ theme: 'dark', accent: 'blue', lastCategoryId: null });
+    expect(store.saves.at(-1)).toEqual({
+      theme: 'dark',
+      accent: 'blue',
+      lastCategoryId: null,
+      profile: { name: '', subtitle: '', photo: false },
+    });
   });
 
   it('switches the accent immediately and saves it', async () => {
@@ -65,7 +70,26 @@ describe('settings', () => {
     expect(styleVar('--accent-bg')).toBe('#9141ac');
 
     await saved;
-    expect(store.saves.at(-1)).toEqual({ theme: 'system', accent: 'purple', lastCategoryId: null });
+    expect(store.saves.at(-1)).toEqual({
+      theme: 'system',
+      accent: 'purple',
+      lastCategoryId: null,
+      profile: { name: '', subtitle: '', photo: false },
+    });
+  });
+
+  it('loads and saves the profile', async () => {
+    const store = fakeStore({ profile: { name: 'Petrus', subtitle: 'Money diary', photo: true } });
+    await settings.load();
+    expect(settings.profile).toEqual({ name: 'Petrus', subtitle: 'Money diary', photo: true });
+
+    await settings.setProfile({ name: 'Petrus Maas', subtitle: '', photo: false });
+    expect(store.saves.at(-1)).toEqual({
+      theme: 'system',
+      accent: 'blue',
+      lastCategoryId: null,
+      profile: { name: 'Petrus Maas', subtitle: '', photo: false },
+    });
   });
 
   it('remembers the last-used category, and drops an unknown one', async () => {

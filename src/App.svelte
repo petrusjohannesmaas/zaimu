@@ -7,17 +7,26 @@
   import SettingsPage from './pages/settings/SettingsPage.svelte';
   import Wishlist from './pages/wishlist/Wishlist.svelte';
   import { entriesStore } from '$lib/entries.svelte';
-  import type { Page } from '$lib/pages';
+  import type { Page, SettingsSection } from '$lib/pages';
   import { wishesStore } from '$lib/wishes.svelte';
 
   let page = $state<Page>('overview');
   let visit = $state(0);
   let entryFormOpen = $state(false);
+  let settingsSection = $state<SettingsSection>('appearance');
 
   // Every click in the sidebar counts as a visit, so opening the page that is
   // already showing reloads it rather than leaving old data on screen.
   function navigate(next: Page) {
+    if (next === 'settings') settingsSection = 'appearance';
     page = next;
+    visit += 1;
+  }
+
+  // The overview's "Add your name" opens Settings straight on Profile.
+  function openSettings(section: SettingsSection) {
+    settingsSection = section;
+    page = 'settings';
     visit += 1;
   }
 
@@ -44,13 +53,13 @@
   <main class="relative z-10 -ml-6 flex min-w-0 flex-1 py-3 pr-3">
     <div class="h-full w-full overflow-y-auto rounded-[28px] bg-background shadow-xl" data-testid="content-panel">
       {#if page === 'overview'}
-        <Overview visit={visit} onnavigate={navigate} />
+        <Overview visit={visit} onnavigate={navigate} onopensettings={openSettings} />
       {:else if page === 'entries'}
         <Entries />
       {:else if page === 'wishlist'}
         <Wishlist />
       {:else}
-        <SettingsPage />
+        <SettingsPage section={settingsSection} />
       {/if}
     </div>
   </main>
