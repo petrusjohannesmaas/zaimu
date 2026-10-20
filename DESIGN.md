@@ -26,16 +26,19 @@ src/
   lib/platform.ts          the only file that imports @tauri-apps/*
   lib/api.ts               one typed function per backend command
   lib/settings.svelte.ts   theme, accent, profile and last-used category
+  lib/*.svelte.ts          shared stores for categories, entries and wishes
   lib/money.ts             cents to "R1,234.56" and back
-  lib/dates.ts             "19 Oct 2026", "19 October 2026", month maths, weeks from Monday
+  lib/dates.ts             "19 Oct 2026", "19 October 2026", weeks from Monday
+  lib/entries.ts           envelopes, month maths, grouping and filtering entries
+  lib/overview.ts, streak.ts, crop.ts, give-away.ts, profile.ts   pure helpers behind the pages
   lib/accents.ts           the nine accents
   lib/icons.ts             the icon shortlist and the lazy loader for any Lucide name
   lib/components/ui/       shadcn-svelte components
-  components/              Sidebar, Header, EntryForm, ConfirmDialog, ImageCropper, ImagePreview, Overlay
-  pages/overview/          Overview, SpendingChart, EnvelopeDonut, Carousel, TithingBlock, RecentEntries, ReflectionCard
+  components/              Sidebar, EntryForm, CategoryForm, Icon, IconPicker, ConfirmDialog, ImageCropper, ImagePreview, Overlay, WishCelebration
+  pages/overview/          Overview, SpendingChart, EnvelopeDonut, Carousel, TithingBlock, RecentEntries, ReflectionCard, StreakCalendar
   pages/entries/           Entries
-  pages/wishlist/          Wishlist, WishCard, WishForm
-  pages/settings/          Profile, Appearance, Categories, Savings, Data
+  pages/wishlist/          Wishlist, WishCard, WishForm, BuyWishForm
+  pages/settings/          SettingsPage, Profile, Appearance, Categories, Savings, BurnForm, RebalanceDialog, Data
   assets/illustrations/    the carousel and overlay images from needed-images.txt
   content/burn-messages.ts the consoling messages, in one editable list
 src-tauri/src/
@@ -67,7 +70,7 @@ scripts/install-desktop.sh npm run desktop:install
 
 ## Platform boundary
 
-- `src/lib/platform.ts` wraps every Tauri call: `invoke`, the store, the dialogs, the opener, drag and drop events and the clipboard. Components never import `@tauri-apps/*`.
+- `src/lib/platform.ts` wraps every Tauri call: `invoke`, the store, the dialogs, the opener and drag and drop events. Components never import `@tauri-apps/*`. The clipboard is read in Rust, through the `read_clipboard_image` command.
 - Settings live in `settings.json` in the data folder through `LazyStore`: `theme`, `accent`, `profile` (`name`, `subtitle`, `photo`) and `lastCategoryId`. E2e builds use `settings.e2e.json`.
 
 ## Backend
@@ -104,8 +107,8 @@ All amounts are integer cents. The frontend shows them as `R1,234.56`.
 The two pots are sums over stored columns, never a stored balance:
 
 - A Saving entry stores `to_wish_fund_cents = floor(amount × 40 / 100)`. The rest goes to general savings.
-- A burn is a spent entry with `from_general_cents` and `from_wish_fund_cents` filled. It takes from general savings first, then from the wish fund.
-- A wish purchase fills `from_wish_fund_cents` with up to the wish's allocation.
+- A burn is a spent entry with no `wish_id` and with `from_general_cents` and `from_wish_fund_cents` filled. It takes from general savings first, then from the wish fund. A burn cannot use the Saving envelope, because the money it takes from savings has to count as spending.
+- A wish purchase fills `from_wish_fund_cents` with up to the wish's allocation. It is not a burn: "Burned R… this month" counts burns only, while the Spent slide's "incl. R… from savings" counts both. A wish purchase cannot use the Saving envelope either.
 - A rebalance adds a `transfers` row that moves the pots to 40/60 of their total.
 - Wish fund = Σ `to_wish_fund_cents` + Σ transfers − Σ `from_wish_fund_cents`. General savings = Σ Saving amounts − Σ `to_wish_fund_cents` − Σ transfers − Σ `from_general_cents`.
 
@@ -120,14 +123,15 @@ Wish allocation is worked out on demand. Active wishes in `position` order take 
 - `buy_wish(id, amount, date, envelope, category, note)` writes one spent entry with `wish_id` and `from_wish_fund_cents = min(amount, the wish's allocation)` in one transaction, then marks the wish bought. The rest of the amount comes from this month's money. Buying before a wish is fully funded is allowed.
 - `put_back` deletes the bought entry, so its fund returns, and makes the wish active again at the end of the list. It is refused while three wishes are active.
 - `give_away` marks the wish given away and leaves its entry, so the entry keeps its star and the wish's title.
-- An entry with a `wish_id` shows a star in the Entries list and the Overview's recent list, wherever it came from.
+- An entry with a `wish_id` shows a star in the Entries list and the Overview's recent list, wherever it came from. A burn shows a flame. A wish purchase shows the star only.
+- A bought wish's entry cannot be edited or deleted from Entries. The refusal points to Put back on the Wishlist, which keeps the wish and its entry together.
 - The carousel's last slide is the Top wish when a wish exists: wish 1's thumbnail across the left 60%, its title, price, progress bar and days on the list.
 
 ## Streak
 
 A day counts if it has an entry or a `quiet_days` row. The streak is the run of counted days ending yesterday, plus today if today counts, so today never breaks it before midnight. The longest streak is worked out from the same days.
 
-The Overview header shows the current run beside a flame. Clicking it opens a Monday-first month grid: entry days are filled, quiet days carry a dot, future days are disabled, and a click on today or a past day without an entry toggles its "Nothing spent" mark. The calendar reads `streak_summary(month)` and a toggle reloads the month.
+The Overview header shows the current run beside a flame. Clicking it opens a Monday-first month grid: entry days and quiet days are filled, quiet days carry a mark that tells them apart, future days are disabled, and a click on today or a past day without an entry toggles its "Nothing spent" mark. The calendar reads `streak_summary(month)` and a toggle reloads the month.
 
 ## Reflection
 
@@ -145,7 +149,7 @@ The profile picture goes through `images.rs` under the reserved image id zero, s
 
 ## Images
 
-Wish images and the profile photo come in by pasting, dropping a file, or the open dialog. The frontend sends the bytes, or the dropped file's path, to Rust. `images.rs` decodes PNG, JPEG or WebP and saves `images/<id>.jpg`, scaled so the long side is at most 1,600 px. The crop square is stored as fractions: `crop_x` and `crop_y` of the width and height, and `crop_size` of the shorter side, each between 0 and 1. `images/<id>-thumb.jpg` is cut from that square at 512 px. Re-cropping cuts a new thumbnail from the kept original. The frontend reads image bytes through a command and shows them as blob URLs, so the app needs no asset protocol.
+Wish images and the profile photo come in by pasting, dropping a file, or the open dialog. The frontend sends the bytes, or the dropped file's path, to Rust. `images.rs` decodes PNG, JPEG or WebP and saves `images/<id>.jpg`, scaled so the long side is at most 1,600 px. The crop square is stored as fractions: `crop_x` and `crop_y` of the width and height, and `crop_size` of the shorter side, each between 0 and 1. `images/<id>-thumb.jpg` is cut from that square at 512 px. Re-cropping cuts a new thumbnail from the kept original. Rust refuses a crop smaller than 10% of the shorter side, the same limit `MIN_CROP_SHARE` gives the cropper. The frontend reads image bytes through a command and shows them as `data:` URLs, so the app needs no asset protocol.
 
 The paste handler uses an image file from `clipboardData` when the event carries one. WebKitGTK does not always put the image there, so otherwise it reads the clipboard through `tauri-plugin-clipboard-manager`'s `read_image`. Drops use Tauri's drag-and-drop window event, which gives file paths. Deleting a wish deletes its two files. An e2e build's `platform.ts` returns the path a scenario puts on `window.__zaimuImagePath` instead of opening the dialog.
 
@@ -153,7 +157,7 @@ The crop tool works in display pixels and stores the fractions. It drags and zoo
 
 ## End-to-end overrides
 
-A build with the `wdio` cargo feature reads `ZAIMU_E2E_DIR`. When it is set, the database, images, backups and settings live in that folder. The same build adds `e2e_set_today(date)`, which sets the date the clock returns, and `e2e_reset`, which empties every table and reseeds the categories. A normal build ignores both.
+A build with the `wdio` cargo feature reads `ZAIMU_E2E_DIR`. When it is set, the database, images and backups live in that folder. The store plugin resolves `settings.e2e.json` against the real app data folder, so the e2e settings file sits there, apart from the user's `settings.json`. The same build adds `e2e_set_today(date)`, which sets the date the clock returns, and `e2e_reset`, which empties every table, reseeds the categories, resets the clock, empties `images/` and clears the settings through the store plugin. Deleting only the file is not enough, because the plugin keeps the values in memory. A normal build ignores both.
 
 An e2e build's `today()` in `dates.ts` reads `window.__zaimuToday` when a scenario sets it, so the screens and the backend clock can share a day. A normal build always uses the real date. An e2e build's `saveCsvFile` returns `window.__zaimuSavePath` instead of opening the save dialog, and `pickImageFile` returns `window.__zaimuImagePath` instead of the open dialog.
 
@@ -185,3 +189,5 @@ An e2e build's `today()` in `dates.ts` reads `window.__zaimuToday` when a scenar
 - 20 October 2026. Putting a wish back deletes its entry and restores the fund; giving it away keeps the entry, so the record of the purchase stays.
 - 20 October 2026. The ready set is compared on every entry and wish change rather than only on the command that changed it, so a saving, a burn, a rebalance, a reorder, a price change and a delete all reach the same "Go buy it" overlay.
 - 19 October 2026. The window's minimum size is 1024 × 640 while every screen is designed for 1366 × 768. A minimum of 1366 × 768 cannot fit on a 768-pixel-high screen with a status bar.
+- 20 October 2026, #1. A wish purchase takes money from the wish fund but is not a burn. Only entries with no `wish_id` count as burns, show the flame or appear in "Burned R… this month".
+- 20 October 2026, #1. Money taken from savings cannot go to the Saving envelope, so a burn or a wish purchase always lowers the pots.
