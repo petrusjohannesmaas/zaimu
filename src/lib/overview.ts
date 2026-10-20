@@ -1,7 +1,7 @@
 // Shapes the Overview's month summary into the chart's points and the
 // carousel's slides. The Rust side owns the totals; this file only decides
 // how they read.
-import type { Entry, Envelope, MonthSummary, Pots } from './api';
+import type { Entry, Envelope, MonthSummary, Pots, Wish } from './api';
 import { monthName } from './entries';
 import { formatMoney } from './money';
 
@@ -13,6 +13,10 @@ export type CarouselSlide = {
   headline: string;
   body: string;
   image: SlideImage;
+  /** A real photo, shown across the left 60% of the slide. */
+  photo?: string;
+  progressPercent?: number;
+  daysLabel?: string;
 };
 
 export const ENVELOPE_LABELS: Record<Envelope, string> = {
@@ -139,6 +143,8 @@ function savedBody(summary: MonthSummary, pots: Pots): string {
 export function carouselSlides(
   summary: MonthSummary,
   pots: Pots = { generalCents: 0, wishFundCents: 0 },
+  topWish: Wish | null = null,
+  topWishPhoto: string | null = null,
 ): CarouselSlide[] {
   if (summary.entryCount === 0) {
     return [
@@ -151,7 +157,7 @@ export function carouselSlides(
       },
     ];
   }
-  return [
+  const slides: CarouselSlide[] = [
     {
       id: 'spent',
       title: 'Spent',
@@ -184,4 +190,18 @@ export function carouselSlides(
     surpriseShareSlide(summary),
     changeSlide(summary),
   ];
+
+  if (topWish) {
+    slides.push({
+      id: 'top-wish',
+      title: 'Top wish',
+      headline: topWish.title,
+      body: `${formatMoney(topWish.priceCents)} · ${formatMoney(topWish.allocatedCents)} saved`,
+      image: 'insight',
+      photo: topWishPhoto ?? undefined,
+      progressPercent: Math.min(100, Math.round((topWish.allocatedCents / topWish.priceCents) * 100)),
+      daysLabel: `On the list ${topWish.daysOnList} ${topWish.daysOnList === 1 ? 'day' : 'days'}`,
+    });
+  }
+  return slides;
 }

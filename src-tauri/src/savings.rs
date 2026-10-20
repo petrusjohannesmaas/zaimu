@@ -130,6 +130,27 @@ pub fn allocations(connection: &Connection) -> Result<Vec<(i64, i64)>, AppError>
         .collect())
 }
 
+/// The active wishes that the fund covers completely, in order.
+pub fn ready_wishes(connection: &Connection) -> Result<Vec<WishRef>, AppError> {
+    let fund = pots(connection)?.wish_fund_cents;
+    Ok(allocations_for(connection, fund)?
+        .into_iter()
+        .filter(|wish| wish.cents == wish.price_cents)
+        .map(|wish| WishRef { id: wish.id, title: wish.title })
+        .collect())
+}
+
+/// The wishes that became fully funded between two pot states.
+pub fn newly_ready_between(
+    connection: &Connection,
+    before: Pots,
+    after: Pots,
+) -> Result<Vec<WishRef>, AppError> {
+    let before_wishes = allocations_for(connection, before.wish_fund_cents)?;
+    let after_wishes = allocations_for(connection, after.wish_fund_cents)?;
+    Ok(newly_ready(&before_wishes, &after_wishes))
+}
+
 /// Burns money for something that could not wait. General savings go first,
 /// then the wish fund, and a burn above both pots is refused.
 pub fn add_burn(connection: &Connection, input: &BurnInput, today: NaiveDate) -> Result<BurnResult, AppError> {

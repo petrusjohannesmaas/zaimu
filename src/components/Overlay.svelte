@@ -6,10 +6,11 @@
     open = $bindable(false),
     title,
     children,
-  }: { open?: boolean; title: string; children?: Snippet } = $props();
+    onclose,
+  }: { open?: boolean; title: string; children?: Snippet; onclose?: () => void } = $props();
 </script>
 
-<Dialog.Root bind:open>
+<Dialog.Root bind:open onOpenChange={(value) => { if (!value) onclose?.(); }}>
   <Dialog.Content
     class="h-screen w-screen max-w-none rounded-none p-0 ring-0 sm:max-w-none"
     data-testid="overlay"

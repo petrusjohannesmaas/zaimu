@@ -26,6 +26,7 @@ function entry(partial: Partial<Entry>): Entry {
     amountCents: 1000,
     note: '',
     fromSavings: false,
+    wishId: null,
     ...partial,
   };
 }

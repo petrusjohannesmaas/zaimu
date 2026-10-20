@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronRight, Flame } from '@lucide/svelte';
+  import { ChevronRight, Flame, Star } from '@lucide/svelte';
   import { Card } from '$lib/components/ui/card';
   import type { Entry } from '$lib/api';
   import { formatShortDate } from '$lib/dates';
@@ -36,6 +36,17 @@
             <span class="block truncate text-sm">{entry.note || entry.categoryName}</span>
             <span class="block text-xs text-muted-foreground">{formatShortDate(entry.date)} · {entry.categoryName}</span>
           </span>
+          {#if entry.wishId}
+            <span
+              role="img"
+              aria-label="Saved for a wish"
+              title="Saved for a wish"
+              class="text-muted-foreground"
+              data-testid="recent-star"
+            >
+              <Star size={14} />
+            </span>
+          {/if}
           {#if entry.fromSavings}
             <span
               role="img"

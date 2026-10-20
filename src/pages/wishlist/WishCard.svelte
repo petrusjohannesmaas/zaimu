@@ -13,6 +13,7 @@
     ondragstart,
     onedit,
     ondelete,
+    onbuy,
     onerror,
   }: {
     wish: Wish;
@@ -21,10 +22,12 @@
     ondragstart: (event: PointerEvent, wish: Wish) => void;
     onedit: (wish: Wish) => void;
     ondelete: (wish: Wish) => void;
+    onbuy: (wish: Wish) => void;
     onerror: (message: string) => void;
   } = $props();
 
   const percent = $derived(Math.min(100, Math.round((wish.allocatedCents / wish.priceCents) * 100)));
+  const ready = $derived(wish.allocatedCents >= wish.priceCents);
   const daysLabel = $derived(`On the list ${wish.daysOnList} ${wish.daysOnList === 1 ? 'day' : 'days'}`);
 
   let thumb = $state<string | null>(null);
@@ -112,6 +115,15 @@
         <h2 class="truncate text-lg font-medium" data-testid="wish-title">{wish.title}</h2>
       </div>
       <div class="flex shrink-0 items-center gap-1">
+        {#if ready}
+          <span
+            class="mr-1 rounded-full bg-[var(--accent-bg)] px-2 py-0.5 text-xs font-medium text-white"
+            data-testid="wish-ready"
+          >
+            Ready to buy
+          </span>
+        {/if}
+        <Button variant="secondary" size="sm" data-testid="wish-bought" onclick={() => onbuy(wish)}>Bought</Button>
         {#if wish.url}
           <Button variant="outline" size="sm" data-testid="wish-open-link" onclick={openLink}>Open link</Button>
         {/if}

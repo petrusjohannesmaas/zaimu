@@ -113,6 +113,16 @@ Any change that would leave either pot below zero is refused. The 40% (`WISH_SHA
 
 Wish allocation is worked out on demand. Active wishes in `position` order take from the wish fund in turn, each up to its price. A wish is ready to buy when its allocation equals its price. Every command that changes the pots, the wishes or their order works out the ready set before and after, in the same transaction, and returns the ids of wishes that became ready, so the frontend can show "Go buy it". A burn that reaches the wish fund takes from the lowest-priority wish's allocation first, and the command names the wishes that lose progress.
 
+## Wishlist and buying
+
+- At most three wishes are active. The fund fills wish 1, then 2, then 3. A wish is ready when its allocation equals its price.
+- Saving, reordering, a price change and a delete return the wishes they made newly ready. The wishes store compares the ready set on every entry or wish change and the app shows one "Go buy it" overlay per newly ready wish. The Wishlist icon carries a dot while any active wish is ready.
+- `buy_wish(id, amount, date, envelope, category, note)` writes one spent entry with `wish_id` and `from_wish_fund_cents = min(amount, the wish's allocation)` in one transaction, then marks the wish bought. The rest of the amount comes from this month's money. Buying before a wish is fully funded is allowed.
+- `put_back` deletes the bought entry, so its fund returns, and makes the wish active again at the end of the list. It is refused while three wishes are active.
+- `give_away` marks the wish given away and leaves its entry, so the entry keeps its star and the wish's title.
+- An entry with a `wish_id` shows a star in the Entries list and the Overview's recent list, wherever it came from.
+- The carousel's last slide is the Top wish when a wish exists: wish 1's thumbnail across the left 60%, its title, price, progress bar and days on the list.
+
 ## Streak
 
 A day counts if it has an entry or a `quiet_days` row. The streak is the run of counted days ending yesterday, plus today if today counts, so today never breaks it before midnight. The longest streak is worked out from the same days.
@@ -153,4 +163,7 @@ A build with the `wdio` cargo feature reads `ZAIMU_E2E_DIR`. When it is set, the
 - 20 October 2026. The crop is stored as fractions of the image, so a kept original and its crop stay together whatever size the original is.
 - 20 October 2026. A paste uses the event's image when it has one and otherwise reads the clipboard through `tauri-plugin-clipboard-manager`, because WebKitGTK does not reliably carry image data on the paste event.
 - 20 October 2026. The kept original is a JPEG at most 1,600 px on its long side, and each thumbnail is a 512 px JPEG square.
+- 20 October 2026. Buying a wish writes the entry and marks the wish bought in one transaction, so an entry never exists without its bought wish.
+- 20 October 2026. Putting a wish back deletes its entry and restores the fund; giving it away keeps the entry, so the record of the purchase stays.
+- 20 October 2026. The ready set is compared on every entry and wish change rather than only on the command that changed it, so a saving, a burn, a rebalance, a reorder, a price change and a delete all reach the same "Go buy it" overlay.
 - 19 October 2026. The window's minimum size is 1024 × 640 while every screen is designed for 1366 × 768. A minimum of 1366 × 768 cannot fit on a 768-pixel-high screen with a status bar.

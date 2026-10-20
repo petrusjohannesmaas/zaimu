@@ -60,14 +60,29 @@
     onmouseleave={() => (paused = false)}
   >
     <div class="flex min-h-0 flex-1 items-center gap-4 p-6">
-      <div class="min-w-0 flex-1">
-        <p class="text-xs font-medium tracking-wider text-white/70 uppercase" data-testid="carousel-title">{current.title}</p>
-        {#if current.headline}
-          <p class="mt-2 text-3xl font-semibold" data-testid="carousel-headline">{current.headline}</p>
-        {/if}
-        <p class="mt-1 text-sm text-white/85" data-testid="carousel-body">{current.body}</p>
-      </div>
-      <img src={images[current.image]} alt="" class="h-32 w-40 shrink-0 object-contain" />
+      {#if current.photo !== undefined || current.id === 'top-wish'}
+        <div class="h-full w-3/5 shrink-0 overflow-hidden rounded-xl bg-black/10">
+          <img src={current.photo ?? images.insight} alt="" class="h-full w-full object-cover" data-testid="carousel-wish-photo" />
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-medium tracking-wider text-white/70 uppercase" data-testid="carousel-title">{current.title}</p>
+          <p class="mt-2 text-2xl font-semibold" data-testid="carousel-headline">{current.headline}</p>
+          <p class="mt-1 text-sm text-white/85" data-testid="carousel-body">{current.body}</p>
+          <div class="mt-3 h-2 overflow-hidden rounded-full bg-white/20" role="presentation">
+            <div class="h-full rounded-full bg-white" style:width="{current.progressPercent ?? 0}%"></div>
+          </div>
+          <p class="mt-1.5 text-xs text-white/80" data-testid="carousel-wish-days">{current.daysLabel}</p>
+        </div>
+      {:else}
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-medium tracking-wider text-white/70 uppercase" data-testid="carousel-title">{current.title}</p>
+          {#if current.headline}
+            <p class="mt-2 text-3xl font-semibold" data-testid="carousel-headline">{current.headline}</p>
+          {/if}
+          <p class="mt-1 text-sm text-white/85" data-testid="carousel-body">{current.body}</p>
+        </div>
+        <img src={images[current.image]} alt="" class="h-32 w-40 shrink-0 object-contain" />
+      {/if}
     </div>
 
     <div class="flex items-center justify-between px-4 pb-4">

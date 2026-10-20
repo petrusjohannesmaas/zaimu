@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ChevronLeft, ChevronRight, Plus } from '@lucide/svelte';
-  import { api, type Entry, type MonthSummary, type Pots, type TithingSummary } from '$lib/api';
+  import { api, type Entry, type MonthSummary, type Pots, type TithingSummary, type Wish } from '$lib/api';
   import { Button } from '$lib/components/ui/button';
   import { today } from '$lib/dates';
   import { addMonths, isCurrentMonth, monthName, monthOf } from '$lib/entries';
@@ -21,11 +21,14 @@
   let tithing = $state<TithingSummary | null>(null);
   let savings = $state<Pots>({ generalCents: 0, wishFundCents: 0 });
   let entries = $state<Entry[]>([]);
+  let wishes = $state<Wish[]>([]);
+  let topWishPhoto = $state<string | null>(null);
   let error = $state('');
   let formOpen = $state(false);
   let loadToken = 0;
 
-  const slides = $derived(summary ? carouselSlides(summary, savings) : []);
+  const topWish = $derived(wishes[0] ?? null);
+  const slides = $derived(summary ? carouselSlides(summary, savings, topWish, topWishPhoto) : []);
   const recent = $derived(recentEntries(entries));
 
   function messageOf(value: unknown): string {
@@ -37,26 +40,50 @@
     const token = ++loadToken;
     error = '';
     try {
-      const [nextSummary, nextTithing, nextSavings, nextEntries] = await Promise.all([
+      const [nextSummary, nextTithing, nextSavings, nextEntries, nextWishes] = await Promise.all([
         api.monthSummary(forMonth),
         api.tithingSummary(),
         api.savingsSummary(),
         api.listEntries(forMonth),
+        api.listWishes(),
       ]);
       if (token !== loadToken) return;
       summary = nextSummary;
       tithing = nextTithing;
       savings = nextSavings;
       entries = nextEntries;
+      wishes = nextWishes;
     } catch (value) {
       if (token !== loadToken) return;
       summary = null;
       tithing = null;
       savings = { generalCents: 0, wishFundCents: 0 };
       entries = [];
+      wishes = [];
       error = messageOf(value);
     }
   }
+
+  // The Top wish slide uses wish 1's thumbnail when it has one.
+  $effect(() => {
+    const first = wishes[0];
+    if (!first?.image) {
+      topWishPhoto = null;
+      return;
+    }
+    let cancelled = false;
+    api
+      .readWishThumb(first.id)
+      .then((data) => {
+        if (!cancelled) topWishPhoto = `data:image/jpeg;base64,${data}`;
+      })
+      .catch(() => {
+        if (!cancelled) topWishPhoto = null;
+      });
+    return () => {
+      cancelled = true;
+    };
+  });
 
   // Reloads when the month changes, when the page is opened again, and after
   // any entry is saved or deleted.

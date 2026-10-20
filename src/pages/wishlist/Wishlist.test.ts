@@ -24,6 +24,8 @@ function backend(wishes: Wish[], pots: Pots, onDelete: (id: number) => void = ()
   mockIPC((command, payload) => {
     if (command === 'list_wishes') return wishes;
     if (command === 'savings_summary') return pots;
+    if (command === 'list_bought_wishes') return [];
+    if (command === 'ready_wishes') return [];
     if (command === 'delete_wish') {
       onDelete(Number((payload as { id: number }).id));
       return null;

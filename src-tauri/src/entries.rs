@@ -21,7 +21,7 @@ pub enum Kind {
 }
 
 impl Kind {
-    fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Kind::Spent => "spent",
             Kind::Received => "received",
@@ -89,6 +89,7 @@ pub struct Entry {
     pub amount_cents: i64,
     pub note: String,
     pub from_savings: bool,
+    pub wish_id: Option<i64>,
 }
 
 /// The fields the entry form sends.
@@ -103,6 +104,14 @@ pub struct EntryInput {
     pub note: String,
 }
 
+/// A saved entry, with any wish the saving just completed.
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryResult {
+    pub id: i64,
+    pub ready_wishes: Vec<crate::savings::WishRef>,
+}
+
 /// The entries of one `YYYY-MM` month, newest day first and newest entry
 /// first inside a day.
 pub fn list_entries(connection: &Connection, month: &str) -> Result<Vec<Entry>, AppError> {
@@ -114,7 +123,7 @@ pub fn list_entries(connection: &Connection, month: &str) -> Result<Vec<Entry>, 
     let mut statement = connection
         .prepare(
             "SELECT e.id, e.date, e.kind, e.envelope, e.category_id, c.name, c.icon, e.amount_cents, e.note,
-                    (e.from_general_cents + e.from_wish_fund_cents) > 0
+                    (e.from_general_cents + e.from_wish_fund_cents) > 0, e.wish_id
              FROM entries e
              JOIN categories c ON c.id = e.category_id
              WHERE e.date >= ?1 AND e.date < ?2
@@ -134,6 +143,7 @@ pub fn list_entries(connection: &Connection, month: &str) -> Result<Vec<Entry>, 
                 amount_cents: row.get(7)?,
                 note: row.get(8)?,
                 from_savings: row.get(9)?,
+                wish_id: row.get(10)?,
             })
         })
         .map_err(AppError::from)?;
@@ -170,6 +180,20 @@ fn to_wish_fund(input: &EntryInput) -> i64 {
     } else {
         0
     }
+}
+
+/// Adds one entry and returns its id. A saving may complete a wish, so its
+/// newly ready ids come back too.
+pub fn add_entry_with_ready(
+    connection: &Connection,
+    input: &EntryInput,
+    today: NaiveDate,
+) -> Result<EntryResult, AppError> {
+    let before = crate::savings::pots(connection)?;
+    let id = add_entry(connection, input, today)?;
+    let after = crate::savings::pots(connection)?;
+    let ready_wishes = crate::savings::newly_ready_between(connection, before, after)?;
+    Ok(EntryResult { id, ready_wishes })
 }
 
 /// Changes every editable field of one entry. The created date stays.

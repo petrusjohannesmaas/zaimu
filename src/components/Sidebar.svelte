@@ -1,5 +1,6 @@
 <script lang="ts">
   import { LayoutDashboard, ReceiptText, Settings, Star } from '@lucide/svelte';
+  import { wishesStore } from '$lib/wishes.svelte';
   import type { Page } from '$lib/pages';
 
   let { page, onnavigate }: { page: Page; onnavigate: (page: Page) => void } = $props();
@@ -26,7 +27,16 @@
           ? 'bg-white/20 text-white'
           : ''}"
       >
-        <item.icon size={22} strokeWidth={1.8} />
+        <span class="relative">
+          <item.icon size={22} strokeWidth={1.8} />
+          {#if item.id === 'wishlist' && wishesStore.hasReady}
+            <span
+              class="absolute -top-1 -right-1 size-2.5 rounded-full bg-white ring-2 ring-[var(--accent-bg)]"
+              data-testid="wishlist-dot"
+              aria-hidden="true"
+            ></span>
+          {/if}
+        </span>
       </button>
     {/each}
   </nav>

@@ -109,6 +109,28 @@ describe('carouselSlides', () => {
     expect(slides[4].headline).toBe('No spending');
     expect(slides[5].headline).toBe('No spending');
   });
+
+  it('adds the Top wish slide with its price, progress and days', () => {
+    const slides = carouselSlides(summary(), { generalCents: 0, wishFundCents: 40_000 }, {
+      id: 1,
+      title: 'Bicycle',
+      priceCents: 100_000,
+      url: '',
+      note: '',
+      position: 1,
+      createdOn: '2026-10-18',
+      image: null,
+      allocatedCents: 40_000,
+      daysOnList: 3,
+    }, null);
+
+    expect(slides).toHaveLength(8);
+    expect(slides[7].id).toBe('top-wish');
+    expect(slides[7].headline).toBe('Bicycle');
+    expect(slides[7].body).toBe('R1,000.00 · R400.00 saved');
+    expect(slides[7].progressPercent).toBe(40);
+    expect(slides[7].daysLabel).toBe('On the list 3 days');
+  });
 });
 
 describe('chartPoints', () => {

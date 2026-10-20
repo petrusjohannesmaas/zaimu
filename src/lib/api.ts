@@ -37,6 +37,12 @@ export type Entry = {
   amountCents: number;
   note: string;
   fromSavings: boolean;
+  wishId: number | null;
+};
+
+export type EntryResult = {
+  id: number;
+  readyWishes: WishRef[];
 };
 
 export type EntryInput = {
@@ -123,6 +129,28 @@ export type WishInput = {
   note: string;
 };
 
+export type BuyResult = {
+  entryId: number;
+  fromWishFundCents: number;
+  fromThisMonthCents: number;
+};
+
+export type BoughtWish = {
+  id: number;
+  title: string;
+  priceCents: number;
+  image: string | null;
+  boughtOn: string;
+};
+
+export type BuyInput = {
+  date: string;
+  envelope: Envelope | null;
+  categoryId: number;
+  amountCents: number;
+  note: string;
+};
+
 export type PreparedImage = {
   data: string;
   width: number;
@@ -178,7 +206,7 @@ export type RebalanceResult = {
 
 export const api = {
   listEntries: (month: string) => call<Entry[]>('list_entries', { month }),
-  addEntry: (input: EntryInput) => call<number>('add_entry', { input }),
+  addEntry: (input: EntryInput) => call<EntryResult>('add_entry', { input }),
   updateEntry: (id: number, input: EntryInput) => call<void>('update_entry', { id, input }),
   deleteEntry: (id: number) => call<void>('delete_entry', { id }),
   monthSummary: (month: string) => call<MonthSummary>('month_summary', { month }),
@@ -189,9 +217,14 @@ export const api = {
   rebalance: () => call<RebalanceResult>('rebalance'),
   listWishes: () => call<Wish[]>('list_wishes'),
   addWish: (input: WishInput) => call<number>('add_wish', { input }),
-  updateWish: (id: number, input: WishInput) => call<void>('update_wish', { id, input }),
-  reorderWishes: (ids: number[]) => call<void>('reorder_wishes', { ids }),
-  deleteWish: (id: number) => call<void>('delete_wish', { id }),
+  updateWish: (id: number, input: WishInput) => call<WishRef[]>('update_wish', { id, input }),
+  reorderWishes: (ids: number[]) => call<WishRef[]>('reorder_wishes', { ids }),
+  deleteWish: (id: number) => call<WishRef[]>('delete_wish', { id }),
+  readyWishes: () => call<Wish[]>('ready_wishes'),
+  listBoughtWishes: () => call<BoughtWish[]>('list_bought_wishes'),
+  buyWish: (id: number, input: BuyInput) => call<BuyResult>('buy_wish', { id, input }),
+  putBack: (id: number) => call<WishRef>('put_back', { id }),
+  giveAway: (id: number) => call<void>('give_away', { id }),
   prepareWishImage: (bytes: number[]) => call<PreparedImage>('prepare_wish_image', { bytes }),
   prepareWishImageFile: (path: string) => call<PreparedImage>('prepare_wish_image_file', { path }),
   readClipboardImage: () => call<PreparedImage>('read_clipboard_image'),

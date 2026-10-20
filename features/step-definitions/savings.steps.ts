@@ -96,7 +96,7 @@ When('I open Settings, Savings', async () => {
 When(/^I show the "([^"]+)" carousel slide$/, async (name: string) => {
   await $(`[aria-label="Show ${name}"]`).click();
   await browser.waitUntil(
-    async () => (await (await $('[data-testid="carousel"]')).getAttribute('data-slide')) === name.toLowerCase(),
+    async () => (await (await $('[data-testid="carousel"]')).getAttribute('data-slide')) === name.toLowerCase().replaceAll(' ', '-'),
     { timeout: 5_000, timeoutMsg: `The carousel did not show ${name}` },
   );
 });

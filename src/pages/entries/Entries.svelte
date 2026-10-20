@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronLeft, ChevronRight, Flame, Plus, Search } from '@lucide/svelte';
+  import { ChevronLeft, ChevronRight, Flame, Plus, Search, Star } from '@lucide/svelte';
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
   import { api, type Category, type Entry, type EntryFilters } from '$lib/api';
@@ -151,6 +151,17 @@
                       {entry.categoryName}{entry.envelope ? ` · ${entry.envelope}` : ''}
                     </span>
                   </span>
+                  {#if entry.wishId}
+                    <span
+                      role="img"
+                      aria-label="Saved for a wish"
+                      title="Saved for a wish"
+                      class="text-muted-foreground"
+                      data-testid="entry-star"
+                    >
+                      <Star size={14} />
+                    </span>
+                  {/if}
                   {#if entry.fromSavings}
                     <span
                       role="img"

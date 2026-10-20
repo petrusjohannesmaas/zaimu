@@ -7,8 +7,9 @@ use chrono::NaiveDate;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
-use crate::entries::{MAX_AMOUNT_CENTS, MAX_NOTE_CHARS};
+use crate::entries::{EntryInput, Envelope, Kind, MAX_AMOUNT_CENTS, MAX_NOTE_CHARS};
 use crate::error::AppError;
+use crate::savings::WishRef;
 
 /// The most wishes that can be active at once.
 pub const MAX_ACTIVE_WISHES: i64 = 3;
@@ -35,6 +36,36 @@ pub struct WishInput {
     pub price_cents: i64,
     pub url: String,
     pub note: String,
+}
+
+/// A bought wish, kept under the active list until it is given away.
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct BoughtWish {
+    pub id: i64,
+    pub title: String,
+    pub price_cents: i64,
+    pub image: Option<String>,
+    pub bought_on: String,
+}
+
+/// The fields the buy form sends.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BuyInput {
+    pub date: String,
+    pub envelope: Option<Envelope>,
+    pub category_id: i64,
+    pub amount_cents: i64,
+    pub note: String,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct BuyResult {
+    pub entry_id: i64,
+    pub from_wish_fund_cents: i64,
+    pub from_this_month_cents: i64,
 }
 
 /// The active wishes in priority order, each with its share of the wish fund.
@@ -107,7 +138,8 @@ pub fn add_wish(connection: &Connection, input: &WishInput, today: NaiveDate) ->
     Ok(connection.last_insert_rowid())
 }
 
-pub fn update_wish(connection: &Connection, id: i64, input: &WishInput) -> Result<(), AppError> {
+pub fn update_wish(connection: &Connection, id: i64, input: &WishInput) -> Result<Vec<WishRef>, AppError> {
+    let before = crate::savings::ready_wishes(connection)?;
     validate(input)?;
     let changed = connection
         .execute(
@@ -119,11 +151,12 @@ pub fn update_wish(connection: &Connection, id: i64, input: &WishInput) -> Resul
     if changed == 0 {
         return Err(AppError::not_found("That wish is not on the list"));
     }
-    Ok(())
+    let after = crate::savings::ready_wishes(connection)?;
+    Ok(newly_ready(&before, after))
 }
 
 /// Puts the active wishes in the given order. Every active wish appears once.
-pub fn reorder_wishes(connection: &Connection, ids: &[i64]) -> Result<(), AppError> {
+pub fn reorder_wishes(connection: &Connection, ids: &[i64]) -> Result<Vec<WishRef>, AppError> {
     let mut statement = connection
         .prepare("SELECT id FROM wishes WHERE status = 'active'")
         .map_err(AppError::from)?;
@@ -134,24 +167,190 @@ pub fn reorder_wishes(connection: &Connection, ids: &[i64]) -> Result<(), AppErr
         return Err(AppError::invalid("The new order must include every active wish once"));
     }
 
+    let before = crate::savings::ready_wishes(connection)?;
     let transaction = connection.unchecked_transaction().map_err(AppError::from)?;
     for (index, id) in ids.iter().enumerate() {
         transaction
             .execute("UPDATE wishes SET position = ?2 WHERE id = ?1", params![id, index as i64 + 1])
             .map_err(AppError::from)?;
     }
-    transaction.commit().map_err(AppError::from)
+    transaction.commit().map_err(AppError::from)?;
+    let after = crate::savings::ready_wishes(connection)?;
+    Ok(newly_ready(&before, after))
 }
 
 /// Removes an active wish. The fund it held flows to the wishes after it.
-pub fn delete_wish(connection: &Connection, id: i64) -> Result<(), AppError> {
+pub fn delete_wish(connection: &Connection, id: i64) -> Result<Vec<WishRef>, AppError> {
+    let before = crate::savings::ready_wishes(connection)?;
     let removed = connection
         .execute("DELETE FROM wishes WHERE id = ?1 AND status = 'active'", [id])
         .map_err(AppError::from)?;
     if removed == 0 {
         return Err(AppError::not_found("That wish is not on the list"));
     }
+    let after = crate::savings::ready_wishes(connection)?;
+    Ok(newly_ready(&before, after))
+}
+
+/// The active wishes the fund covers completely, as the wishlist shows them.
+pub fn ready_wishes(connection: &Connection, today: NaiveDate) -> Result<Vec<Wish>, AppError> {
+    Ok(list_wishes(connection, today)?
+        .into_iter()
+        .filter(|wish| wish.allocated_cents == wish.price_cents)
+        .collect())
+}
+
+/// The wishes that were bought, newest first.
+pub fn list_bought_wishes(connection: &Connection) -> Result<Vec<BoughtWish>, AppError> {
+    let mut statement = connection
+        .prepare(
+            "SELECT w.id, w.title, w.price_cents, w.image, COALESCE(e.date, w.created_on)
+             FROM wishes w
+             LEFT JOIN entries e ON e.id = w.bought_entry_id
+             WHERE w.status = 'bought'
+             ORDER BY COALESCE(e.date, w.created_on) DESC, w.id DESC",
+        )
+        .map_err(AppError::from)?;
+    let rows = statement
+        .query_map([], |row| {
+            Ok(BoughtWish {
+                id: row.get(0)?,
+                title: row.get(1)?,
+                price_cents: row.get(2)?,
+                image: row.get(3)?,
+                bought_on: row.get(4)?,
+            })
+        })
+        .map_err(AppError::from)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(AppError::from)
+}
+
+/// Buys an active wish. The wish fund pays up to the wish's allocation and
+/// the rest comes from this month's money.
+pub fn buy_wish(
+    connection: &Connection,
+    id: i64,
+    input: &BuyInput,
+    today: NaiveDate,
+) -> Result<BuyResult, AppError> {
+    let found: Option<(String, String)> = connection
+        .query_row("SELECT status, title FROM wishes WHERE id = ?1", [id], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })
+        .optional()
+        .map_err(AppError::from)?;
+    let (status, _) = found.ok_or_else(|| AppError::not_found("That wish is not on the list"))?;
+    if status != "active" {
+        return Err(AppError::invalid("That wish is not on the list"));
+    }
+
+    let entry = EntryInput {
+        date: input.date.clone(),
+        kind: Kind::Spent,
+        envelope: Some(input.envelope.unwrap_or(Envelope::Want)),
+        category_id: input.category_id,
+        amount_cents: input.amount_cents,
+        note: input.note.clone(),
+    };
+    let date = crate::entries::validate(connection, &entry, today, None)?;
+    let allocated = crate::savings::allocations(connection)?
+        .into_iter()
+        .find(|(wish_id, _)| *wish_id == id)
+        .map(|(_, cents)| cents)
+        .unwrap_or(0);
+    let from_wish = allocated.min(input.amount_cents);
+    let extra = input.amount_cents - from_wish;
+
+    let transaction = connection.unchecked_transaction().map_err(AppError::from)?;
+    transaction
+        .execute(
+            "INSERT INTO entries (date, kind, envelope, category_id, amount_cents, note,
+                                  wish_id, from_wish_fund_cents, created_at)
+             VALUES (?1, 'spent', ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                date.format("%Y-%m-%d").to_string(),
+                input.envelope.unwrap_or(Envelope::Want).as_str(),
+                input.category_id,
+                input.amount_cents,
+                input.note,
+                id,
+                from_wish,
+                format!("{}T00:00:00", today),
+            ],
+        )
+        .map_err(AppError::from)?;
+    let entry_id = transaction.last_insert_rowid();
+    transaction
+        .execute(
+            "UPDATE wishes SET status = 'bought', bought_entry_id = ?2 WHERE id = ?1",
+            params![id, entry_id],
+        )
+        .map_err(AppError::from)?;
+    transaction.commit().map_err(AppError::from)?;
+
+    Ok(BuyResult { entry_id, from_wish_fund_cents: from_wish, from_this_month_cents: extra })
+}
+
+/// Returns a bought wish to the list and deletes the entry that bought it.
+pub fn put_back(connection: &Connection, id: i64) -> Result<WishRef, AppError> {
+    let found: Option<(String, Option<i64>, String)> = connection
+        .query_row("SELECT status, bought_entry_id, title FROM wishes WHERE id = ?1", [id], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        })
+        .optional()
+        .map_err(AppError::from)?;
+    let (status, entry_id, title) =
+        found.ok_or_else(|| AppError::not_found("That wish does not exist"))?;
+    if status != "bought" {
+        return Err(AppError::invalid("Only a bought wish can be put back"));
+    }
+
+    let active: i64 = connection
+        .query_row("SELECT COUNT(*) FROM wishes WHERE status = 'active'", [], |row| row.get(0))
+        .map_err(AppError::from)?;
+    if active >= MAX_ACTIVE_WISHES {
+        return Err(AppError::invalid(
+            "Only three wishes can be active. Buy or remove a wish to add another",
+        ));
+    }
+
+    let transaction = connection.unchecked_transaction().map_err(AppError::from)?;
+    if let Some(entry_id) = entry_id {
+        transaction.execute("DELETE FROM entries WHERE id = ?1", [entry_id]).map_err(AppError::from)?;
+    }
+    let position: i64 = transaction
+        .query_row(
+            "SELECT COALESCE(MAX(position), 0) + 1 FROM wishes WHERE status = 'active'",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(AppError::from)?;
+    transaction
+        .execute(
+            "UPDATE wishes SET status = 'active', bought_entry_id = NULL, position = ?2 WHERE id = ?1",
+            params![id, position],
+        )
+        .map_err(AppError::from)?;
+    transaction.commit().map_err(AppError::from)?;
+    Ok(WishRef { id, title })
+}
+
+/// Gives a bought wish away. Its entry stays, so the star and title remain.
+pub fn give_away(connection: &Connection, id: i64) -> Result<(), AppError> {
+    let changed = connection
+        .execute("UPDATE wishes SET status = 'given_away' WHERE id = ?1 AND status = 'bought'", [id])
+        .map_err(AppError::from)?;
+    if changed == 0 {
+        return Err(AppError::invalid("Only a bought wish can be given away"));
+    }
     Ok(())
+}
+
+fn newly_ready(before: &[WishRef], after: Vec<WishRef>) -> Vec<WishRef> {
+    after
+        .into_iter()
+        .filter(|wish| !before.iter().any(|old| old.id == wish.id))
+        .collect()
 }
 
 /// The stored image file name and crop for one wish.
@@ -240,7 +439,7 @@ fn validate(input: &WishInput) -> Result<(), AppError> {
 mod tests {
     use super::*;
     use crate::db::open_memory;
-    use crate::entries::{EntryInput, Envelope, Kind, add_entry};
+    use crate::entries::{EntryInput, Envelope, Kind, add_entry, add_entry_with_ready, list_entries};
 
     fn day(text: &str) -> NaiveDate {
         NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap()
@@ -258,16 +457,35 @@ mod tests {
         add_wish(connection, &wish(title, price_cents), today()).unwrap()
     }
 
-    fn save(connection: &Connection, amount_cents: i64) {
-        let saving = EntryInput {
+    fn saving(amount_cents: i64) -> EntryInput {
+        EntryInput {
             date: "2026-10-19".to_string(),
             kind: Kind::Spent,
             envelope: Some(Envelope::Saving),
             category_id: 14,
             amount_cents,
             note: String::new(),
-        };
-        add_entry(connection, &saving, today()).unwrap();
+        }
+    }
+
+    fn save(connection: &Connection, amount_cents: i64) {
+        add_entry(connection, &saving(amount_cents), today()).unwrap();
+    }
+
+    fn buy(connection: &Connection, id: i64, amount_cents: i64) -> BuyResult {
+        buy_wish(
+            connection,
+            id,
+            &BuyInput {
+                date: "2026-10-20".to_string(),
+                envelope: Some(Envelope::Want),
+                category_id: 9,
+                amount_cents,
+                note: "Bought".to_string(),
+            },
+            today(),
+        )
+        .unwrap()
     }
 
     #[test]
@@ -395,5 +613,157 @@ mod tests {
             )
             .unwrap();
         assert_eq!(list_wishes(&connection, today()).unwrap()[0].days_on_list, 1);
+    }
+
+    #[test]
+    fn buying_uses_the_fund_and_marks_the_wish_bought() {
+        let connection = open_memory();
+        save(&connection, 100_000);
+        let id = add(&connection, "Bicycle", 100_000);
+
+        let result = buy(&connection, id, 100_000);
+        assert_eq!(result.from_wish_fund_cents, 40_000);
+        assert_eq!(result.from_this_month_cents, 60_000);
+        assert!(list_wishes(&connection, today()).unwrap().is_empty());
+        assert_eq!(crate::savings::pots(&connection).unwrap().wish_fund_cents, 0);
+
+        let bought = list_bought_wishes(&connection).unwrap();
+        assert_eq!(bought.len(), 1);
+        assert_eq!(bought[0].title, "Bicycle");
+
+        let entries = list_entries(&connection, "2026-10").unwrap();
+        assert_eq!(entries[0].wish_id, Some(id));
+        assert_eq!(entries[0].amount_cents, 100_000);
+    }
+
+    #[test]
+    fn buying_before_a_wish_is_funded_charges_the_rest_to_the_month() {
+        let connection = open_memory();
+        save(&connection, 10_000);
+        let id = add(&connection, "Bicycle", 100_000);
+
+        let result = buy(&connection, id, 100_000);
+        assert_eq!(result.from_wish_fund_cents, 4_000);
+        assert_eq!(result.from_this_month_cents, 96_000);
+    }
+
+    #[test]
+    fn over_funding_leaves_the_rest_for_the_next_wish() {
+        let connection = open_memory();
+        save(&connection, 500_000);
+        let first = add(&connection, "Bicycle", 100_000);
+        let second = add(&connection, "Camera", 100_000);
+        assert_eq!(ready_wishes(&connection, today()).unwrap().len(), 2);
+
+        let result = buy(&connection, first, 100_000);
+        assert_eq!(result.from_wish_fund_cents, 100_000);
+        let listed = list_wishes(&connection, today()).unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].id, second);
+        assert_eq!(listed[0].allocated_cents, 100_000);
+        assert_eq!(crate::savings::pots(&connection).unwrap().wish_fund_cents, 100_000);
+    }
+
+    #[test]
+    fn put_back_deletes_the_entry_and_restores_the_fund() {
+        let connection = open_memory();
+        save(&connection, 250_000);
+        let id = add(&connection, "Bicycle", 100_000);
+        buy(&connection, id, 100_000);
+        assert_eq!(crate::savings::pots(&connection).unwrap().wish_fund_cents, 0);
+
+        put_back(&connection, id).unwrap();
+        assert_eq!(list_wishes(&connection, today()).unwrap()[0].id, id);
+        assert!(list_bought_wishes(&connection).unwrap().is_empty());
+        assert_eq!(crate::savings::pots(&connection).unwrap().wish_fund_cents, 100_000);
+        assert_eq!(list_entries(&connection, "2026-10").unwrap().len(), 1);
+    }
+
+    #[test]
+    fn put_back_is_refused_while_three_wishes_are_active() {
+        let connection = open_memory();
+        save(&connection, 500_000);
+        let first = add(&connection, "Bicycle", 10_000);
+        add(&connection, "Camera", 10_000);
+        add(&connection, "Desk", 10_000);
+        buy(&connection, first, 10_000);
+        add(&connection, "Lamp", 10_000);
+
+        let error = put_back(&connection, first).unwrap_err();
+        assert!(error.message.contains("three wishes"), "{}", error.message);
+    }
+
+    #[test]
+    fn giving_away_keeps_the_entry() {
+        let connection = open_memory();
+        save(&connection, 100_000);
+        let id = add(&connection, "Bicycle", 50_000);
+        buy(&connection, id, 50_000);
+
+        give_away(&connection, id).unwrap();
+        assert!(list_bought_wishes(&connection).unwrap().is_empty());
+        let entries = list_entries(&connection, "2026-10").unwrap();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].wish_id, Some(id));
+    }
+
+    #[test]
+    fn a_saving_that_completes_a_wish_returns_it_as_ready() {
+        let connection = open_memory();
+        save(&connection, 200_000);
+        let id = add(&connection, "Bicycle", 100_000);
+        assert!(ready_wishes(&connection, today()).unwrap().is_empty());
+
+        let result = add_entry_with_ready(&connection, &saving(50_000), today()).unwrap();
+        assert_eq!(result.ready_wishes, vec![WishRef { id, title: "Bicycle".to_string() }]);
+    }
+
+    #[test]
+    fn a_reorder_that_completes_a_wish_returns_it_as_ready() {
+        let connection = open_memory();
+        save(&connection, 250_000);
+        let first = add(&connection, "Bicycle", 50_000);
+        let second = add(&connection, "Camera", 100_000);
+
+        let ready = reorder_wishes(&connection, &[second, first]).unwrap();
+        assert_eq!(ready, vec![WishRef { id: second, title: "Camera".to_string() }]);
+    }
+
+    #[test]
+    fn a_lower_price_returns_the_wish_as_ready() {
+        let connection = open_memory();
+        save(&connection, 250_000);
+        let id = add(&connection, "Bicycle", 200_000);
+
+        let ready = update_wish(&connection, id, &wish("Bicycle", 100_000)).unwrap();
+        assert_eq!(ready, vec![WishRef { id, title: "Bicycle".to_string() }]);
+    }
+
+    #[test]
+    fn ready_wishes_lists_only_the_fully_funded() {
+        let connection = open_memory();
+        save(&connection, 250_000);
+        add(&connection, "Bicycle", 50_000);
+        add(&connection, "Camera", 200_000);
+
+        let ready = ready_wishes(&connection, today()).unwrap();
+        assert_eq!(ready.len(), 1);
+        assert_eq!(ready[0].title, "Bicycle");
+    }
+
+    #[test]
+    fn buying_and_giving_away_explain_a_missing_or_active_wish() {
+        let connection = open_memory();
+        let id = add(&connection, "Bicycle", 100_000);
+
+        assert_eq!(buy_wish(&connection, 99, &BuyInput {
+            date: "2026-10-20".to_string(),
+            envelope: None,
+            category_id: 9,
+            amount_cents: 100_000,
+            note: String::new(),
+        }, today()).unwrap_err().kind, crate::error::ErrorKind::NotFound);
+        assert!(give_away(&connection, id).is_err());
+        assert_eq!(put_back(&connection, 99).unwrap_err().kind, crate::error::ErrorKind::NotFound);
     }
 }

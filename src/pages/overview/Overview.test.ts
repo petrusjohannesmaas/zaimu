@@ -61,6 +61,7 @@ function entry(id: number, note: string): Entry {
     amountCents: 1_000 + id,
     note,
     fromSavings: false,
+    wishId: null,
   };
 }
 
@@ -75,6 +76,7 @@ function backend(
     if (command === 'tithing_summary') return tithingSummary;
     if (command === 'savings_summary') return pots;
     if (command === 'list_entries') return entries;
+    if (command === 'list_wishes') return [];
     return undefined;
   });
 }
@@ -133,6 +135,7 @@ describe('Overview', () => {
       if (command === 'tithing_summary') return null;
       if (command === 'savings_summary') return { generalCents: 0, wishFundCents: 0 };
       if (command === 'list_entries') return [];
+      if (command === 'list_wishes') return [];
       return undefined;
     });
     const { rerender } = render(Overview, { onnavigate: () => {}, visit: 0 });

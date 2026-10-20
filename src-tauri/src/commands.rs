@@ -4,14 +4,14 @@
 use crate::categories::{self, Category, CategoryInput};
 use crate::clock::Clock;
 use crate::db::Database;
-use crate::entries::{self, Entry, EntryInput};
+use crate::entries::{self, Entry, EntryInput, EntryResult};
 use crate::error::AppError;
 use crate::images::{self, Crop, PreparedImage, WishImage};
 use crate::overview::{self, MonthSummary};
 use crate::paths::Paths;
-use crate::savings::{self, BurnInput, BurnResult, Pots, RebalancePreview, RebalanceResult};
+use crate::savings::{self, BurnInput, BurnResult, Pots, RebalancePreview, RebalanceResult, WishRef};
 use crate::tithing::{self, TithingSummary};
-use crate::wishes::{self, Wish, WishInput};
+use crate::wishes::{self, BoughtWish, BuyInput, BuyResult, Wish, WishInput};
 #[cfg(feature = "wdio")]
 use tauri::Manager;
 use tauri::State;
@@ -22,14 +22,14 @@ pub async fn list_entries(month: String, database: State<'_, Database>) -> Resul
     database.with(|connection| entries::list_entries(connection, &month))
 }
 
-/// Adds one entry and returns its id.
+/// Adds one entry, with any wish the saving just completed.
 #[tauri::command]
 pub async fn add_entry(
     input: EntryInput,
     database: State<'_, Database>,
     clock: State<'_, Clock>,
-) -> Result<i64, AppError> {
-    database.with(|connection| entries::add_entry(connection, &input, clock.today()))
+) -> Result<EntryResult, AppError> {
+    database.with(|connection| entries::add_entry_with_ready(connection, &input, clock.today()))
 }
 
 /// Changes one entry.
@@ -108,15 +108,17 @@ pub async fn add_wish(
     database.with(|connection| wishes::add_wish(connection, &input, clock.today()))
 }
 
-/// Changes a wish's title, price, link and note.
+/// Changes a wish's title, price, link and note, returning any wish the change
+/// made ready.
 #[tauri::command]
-pub async fn update_wish(id: i64, input: WishInput, database: State<'_, Database>) -> Result<(), AppError> {
+pub async fn update_wish(id: i64, input: WishInput, database: State<'_, Database>) -> Result<Vec<WishRef>, AppError> {
     database.with(|connection| wishes::update_wish(connection, id, &input))
 }
 
-/// Puts the active wishes in the given order.
+/// Puts the active wishes in the given order, returning any wish the new
+/// order made ready.
 #[tauri::command]
-pub async fn reorder_wishes(ids: Vec<i64>, database: State<'_, Database>) -> Result<(), AppError> {
+pub async fn reorder_wishes(ids: Vec<i64>, database: State<'_, Database>) -> Result<Vec<WishRef>, AppError> {
     database.with(|connection| wishes::reorder_wishes(connection, &ids))
 }
 
@@ -127,9 +129,45 @@ pub async fn delete_wish(
     id: i64,
     database: State<'_, Database>,
     paths: State<'_, Paths>,
-) -> Result<(), AppError> {
-    database.with(|connection| wishes::delete_wish(connection, id))?;
-    images::delete(&paths.images_dir(), id)
+) -> Result<Vec<WishRef>, AppError> {
+    let ready = database.with(|connection| wishes::delete_wish(connection, id))?;
+    images::delete(&paths.images_dir(), id)?;
+    Ok(ready)
+}
+
+/// The active wishes the fund covers completely.
+#[tauri::command]
+pub async fn ready_wishes(database: State<'_, Database>, clock: State<'_, Clock>) -> Result<Vec<Wish>, AppError> {
+    database.with(|connection| wishes::ready_wishes(connection, clock.today()))
+}
+
+/// The wishes that were bought, newest first.
+#[tauri::command]
+pub async fn list_bought_wishes(database: State<'_, Database>) -> Result<Vec<BoughtWish>, AppError> {
+    database.with(|connection| wishes::list_bought_wishes(connection))
+}
+
+/// Buys an active wish from the fund, with the rest from this month's money.
+#[tauri::command]
+pub async fn buy_wish(
+    id: i64,
+    input: BuyInput,
+    database: State<'_, Database>,
+    clock: State<'_, Clock>,
+) -> Result<BuyResult, AppError> {
+    database.with(|connection| wishes::buy_wish(connection, id, &input, clock.today()))
+}
+
+/// Returns a bought wish to the list and deletes its entry.
+#[tauri::command]
+pub async fn put_back(id: i64, database: State<'_, Database>) -> Result<WishRef, AppError> {
+    database.with(|connection| wishes::put_back(connection, id))
+}
+
+/// Gives a bought wish away, keeping its entry.
+#[tauri::command]
+pub async fn give_away(id: i64, database: State<'_, Database>) -> Result<(), AppError> {
+    database.with(|connection| wishes::give_away(connection, id))
 }
 
 /// Scales and encodes a pasted or dropped image for the crop tool.
