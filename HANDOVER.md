@@ -3,10 +3,11 @@
 20 October 2026. Branch `1-tauri-rebuild`, from `main`.
 
 The rebuild is in progress. Eight of the fifteen sub-issues are finished and
-sit in Review (#2 to #9). Finished sub-issues stay open in Review until
-`/archive`; they are not closed or marked Done. The parent issue #1 stays In
-Progress while sub-issues remain, and moves to Review when all fifteen are
-finished.
+sit in Review (#2 to #9). #10, the Wishlist, has its backend started and is In
+Progress; the page and form are not built. Finished sub-issues stay open in
+Review until `/archive`; they are not closed or marked Done. The parent issue
+#1 stays In Progress while sub-issues remain, and moves to Review when all
+fifteen are finished.
 
 ## Finished, in Review
 
@@ -48,7 +49,8 @@ Commits `387d6b5` and `b31b14d`.
 - Sidebar in the accent colour with the logo and Overview, Entries, Wishlist
   and Settings. The content panel has a 28 px corner and overlaps the sidebar
   by 24 px.
-- `src/App.svelte` keeps the open page in `$state`.
+- `src/App.svelte` keeps the open page in `$state` and counts every sidebar
+  click as a visit, so opening the page already showing reloads it.
 - `src/pages/settings/Appearance.svelte` offers System, Light and Dark and the
   nine accents. `src/lib/settings.svelte.ts` applies the choice at once and
   follows `prefers-color-scheme` for System.
@@ -73,8 +75,8 @@ Commit `952afdc`.
 - The form is mounted only while it is open, so its fields are initialised
   once from the entry. Do not move those initial values back into an effect;
   that was the source of a value being reset after the first keystroke.
-- `e2e_reset` now removes `settings.e2e.json` from the real app data folder,
-  where the store plugin keeps it, as well as from the e2e folder.
+- `e2e_reset` removes `settings.e2e.json` from the real app data folder, where
+  the store plugin keeps it, as well as from the e2e folder.
 
 ### Category settings and the icon picker (#6)
 
@@ -99,20 +101,22 @@ Commits `716ee56` and `0616cc3`.
 - `src-tauri/src/overview.rs` adds `month_summary(month)`: cumulative spending
   for every day of the month and the month before, all four envelope totals,
   the three largest categories, and the want share, surprise share with its
-  top category, and the change from last month.
+  top category, and the change from last month. It also returns
+  `burned_cents`, the part of the month's spending paid from savings.
 - `src/pages/overview/Overview.svelte` has the month arrows, Add entry, and
   placeholder areas for the streak and profile. It shows the area chart and
   the envelope donut through shadcn-svelte's Chart (LayerChart), the five
-  newest entries, and View all opens Entries.
+  newest entries, the tithing block and the carousel.
 - `Carousel.svelte` advances every 6 seconds, pauses while the pointer is over
   it, changes with the dots and arrows, and stays still under reduced motion.
   `src/lib/overview.ts` turns the summary into the seven slides and the
-  empty-month slide.
+  empty-month slide, adding the pots and any burn to the Saved and Spent
+  slides.
 - Placeholder WebP files for the five carousel slides sit in
   `src/assets/illustrations/` until the owner's files arrive.
-- Every click in the sidebar counts as a visit, so clicking Overview while it
-  is already open reloads the month. The e2e feature seeds entries through the
-  backend, which bypasses the store counter the page watches.
+- The e2e feature seeds entries through the backend, which bypasses the store
+  counter the page watches, so the visit counter is what makes the page
+  reload.
 
 ### Tithing block (#8)
 
@@ -122,8 +126,7 @@ Commit `a119e87`.
   flagged `is_tithing`, over every month. It returns the share in tenths of a
   percent, what is left to reach 10%, and whether the target is reached. An
   archived or missing category returns `null`, which hides the block.
-- `src-tauri/src/savings.rs` holds `TITHING_TARGET = 0.10` and will hold the
-  savings rules.
+- `src-tauri/src/savings.rs` holds `TITHING_TARGET = 0.10`.
 - `TithingBlock.svelte` sits beside the donut, shows the category's current
   name and a Church icon, a bar where the 10% marker is halfway, and
   "R... to reach 10%" or "Target reached".
@@ -152,18 +155,75 @@ Commit `13daf9c`.
 - Tests: 8 Rust savings tests, 4 new entry tests, 5 Vitest settings tests, and
   8 BDD scenarios.
 
+## In progress
+
+### Wishlist (#10)
+
+Commit `6192f05`. The backend is started and tested; it is not wired to
+commands or the UI.
+
+Done in that commit:
+
+- `src-tauri/src/wishes.rs` has `list_wishes`, `add_wish`, `update_wish`,
+  `reorder_wishes` and `delete_wish`. It enforces at most three active wishes,
+  a title, a price above R0, a note of up to 280 characters, and a link that
+  starts with `http://` or `https://`. `list_wishes` fills each wish's
+  `allocated_cents` from the wish fund in position order and adds
+  `days_on_list`.
+- `savings::allocations(connection)` is now public and returns
+  `(wish_id, cents)` in position order. The savings tests use
+  `wishes::add_wish`.
+- Ten Rust tests cover the three-wish limit, the link rule, the waterfall
+  after a reorder, a price change and a delete, the days on the list, a
+  partial reorder, the field checks and missing rows.
+
+Still to do:
+
+- Add the five Tauri commands in `commands.rs` and register them in `lib.rs`.
+- Add the `Wish`, `WishInput` and call types to `src/lib/api.ts`, plus
+  `listWishes`, `addWish`, `updateWish`, `reorderWishes` and `deleteWish`.
+- Add `openUrl` to `src/lib/platform.ts` using
+  `@tauri-apps/plugin-opener`. The `opener:allow-open-url` permission is
+  already in `src-tauri/capabilities/default.json`.
+- Build `src/pages/wishlist/Wishlist.svelte` (replace the stub),
+  `WishCard.svelte` and `WishForm.svelte`. Add `features/wishlist.feature` and
+  `features/step-definitions/wishlist.steps.ts`.
+- Switch the savings step `a wish called ...` from `e2e_add_wish` to the real
+  `add_wish`, then remove `e2e_add_wish` from `commands.rs` and `lib.rs`, and
+  `insert_for_e2e` from `wishes.rs`. Remove the `e2e_add_wish` sentence from
+  the end-to-end overrides in `DESIGN.md`.
+- Run all three suites, tick the boxes, commit with `Refs #10`, and move it to
+  Review. Leave it open.
+
+Notes for the wishlist work:
+
+- `days_on_list` counts the day a wish is added as day one, so it is
+  `(today - created_on) + 1`.
+- A wish with no image shows a placeholder until #11 adds image cropping.
+- Drag with pointer events like `Categories.svelte`, but do not call
+  `setPointerCapture`: synthetic pointer events in the e2e run cannot capture
+  a real pointer. The reorder step can dispatch `pointerdown` on
+  `[data-testid="wish-drag"]`, then `pointermove` and `pointerup` on
+  `window` at the centre of the target card.
+- The issue asks for the funding order, the "On the list N days" line, Open
+  link, the three-wish limit and the delete confirmation. Avoid pulling #12's
+  buying flow or #11's image cropper into this sub-issue.
+
 ## Tests at this point
 
-- `cargo test --manifest-path src-tauri/Cargo.toml`: 74 passed.
+- `cargo test --manifest-path src-tauri/Cargo.toml`: 84 passed, including the
+  ten wishlist backend tests.
 - `npm test`: 61 passed in 14 files.
 - `npm run test:e2e`: all 8 feature files pass, 331 Cucumber steps in total
   (app-window 6, appearance 38, categories 45, entries 80, overview 45,
-  savings 68, shell 25, tithing 24).
+  savings 68, shell 25, tithing 24). This ran before `6192f05`; the binary
+  keeps `e2e_add_wish`, so the savings feature should still pass, but rerun
+  it with the wishlist work.
 
 ## Next
 
-Take the sub-issues in order: #10 wishlist, #11 images, #12 wish funding, #13
-streak, #14 reflection, #15 profile, #16 CSV export.
+Finish #10, then take the remaining sub-issues in order: #11 images, #12 wish
+funding, #13 streak, #14 reflection, #15 profile, #16 CSV export.
 
 Each one follows the same loop: write the Gherkin scenarios for UI work, write
 the unit tests and watch them fail, write the smallest code that passes, run
@@ -200,10 +260,9 @@ graphify update .
   nothing, so `chooseOption` sets the value and dispatches `change`. The
   driver's `moveTo` does not send `mouseenter`, so the Overview hover step
   dispatches it too. Setting a text field with WebDriver updates the DOM
-  without Svelte seeing it, so
-  `setField` sets the value and dispatches `input` and `change`. The editing
-  scenario changes the envelope for this reason; the amount edit is covered by
-  the Rust and Vitest suites.
+  without Svelte seeing it, so `setField` sets the value and dispatches
+  `input` and `change`. The editing scenario changes the envelope for this
+  reason; the amount edit is covered by the Rust and Vitest suites.
 - `settings.e2e.json` lives in `~/.local/share/com.petrusjohannesmaas.zaimu/`
   because `tauri-plugin-store` resolves relative paths against the app data
   folder, not the e2e folder. If a run starts with old theme or accent values,
@@ -216,9 +275,13 @@ graphify update .
   rounding difference.
 - The carousel and burn illustrations and the real app icon have not arrived.
   Keep placeholders named after the files in `needed-images.txt` until they do.
+  The six Illustration files that exist are solid cream placeholders.
 - Do not edit an existing migration. Add migration 2 and extend the hash pin.
 - Issue #1 and each sub-issue hold the requirements. Read the parent's
   "Out of scope" list before building anything.
 - A finished sub-issue stays open with project status Review. Closing one makes
   the project automation mark it Done, which belongs to `/archive`, so do not
   close it in `/apply`.
+- Tests can seed a database directly when a screen does not exist yet. The
+  savings feature uses `e2e_add_wish` for that reason; replace it with the
+  real command while finishing #10.
