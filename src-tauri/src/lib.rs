@@ -4,6 +4,7 @@ pub mod commands;
 pub mod db;
 pub mod entries;
 pub mod error;
+pub mod overview;
 pub mod paths;
 
 use tauri::Manager;
@@ -34,6 +35,7 @@ pub fn run() {
             commands::add_entry,
             commands::update_entry,
             commands::delete_entry,
+            commands::month_summary,
             commands::list_categories,
             commands::add_category,
             commands::update_category,

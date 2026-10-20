@@ -1,0 +1,202 @@
+import { Given, Then, When } from '@wdio/cucumber-framework';
+import { backend, settle } from './helpers';
+
+const FULL_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+function pad(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+function monthLabel(offset: number): string {
+  const now = new Date();
+  const date = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  return `${FULL_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+// The fifteenth of last month is always a real past day, whatever today is.
+function previousMonthDay(): string {
+  const now = new Date();
+  const date = new Date(now.getFullYear(), now.getMonth() - 1, 15);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-15`;
+}
+
+// A day before today that stays inside the current month, so the chart shows
+// two days without falling out of the month on the first.
+function earlierThisMonthDay(): string {
+  const now = new Date();
+  const day = now.getDate() > 1 ? now.getDate() - 1 : 1;
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(day)}`;
+}
+
+async function addSpent(date: string, amount: string, category: string, note: string) {
+  const categories = await backend<{ id: number; name: string; defaultEnvelope: string | null }[]>('list_categories');
+  const wanted = categories.find((item) => item.name === category);
+  if (!wanted) throw new Error(`No category called ${category}`);
+  await backend('add_entry', {
+    input: {
+      date,
+      kind: 'spent',
+      envelope: wanted.defaultEnvelope,
+      categoryId: wanted.id,
+      amountCents: Math.round(Number(amount.replace(/,/g, '')) * 100),
+      note,
+    },
+  });
+}
+
+Given(
+  /^an entry earlier this month of "([^"]+)" for "([^"]+)" with the note "([^"]+)"$/,
+  async (amount: string, category: string, note: string) => {
+    await addSpent(earlierThisMonthDay(), amount, category, note);
+  },
+);
+
+async function monthText(): Promise<string> {
+  return (await (await $('[data-testid="overview-month"]')).getText()).trim();
+}
+
+let pausedSlide = '';
+
+Given(
+  /^an entry last month of "([^"]+)" for "([^"]+)" with the note "([^"]+)"$/,
+  async (amount: string, category: string, note: string) => {
+    await addSpent(previousMonthDay(), amount, category, note);
+  },
+);
+
+Then('the overview shows the empty-month slide', async () => {
+  await browser.waitUntil(
+    async () => {
+      const carousel = await $('[data-testid="carousel"]');
+      if (!(await carousel.isExisting())) return false;
+      return (await carousel.getAttribute('data-slide')) === 'empty' && (await carousel.getText()).includes('Nothing logged for');
+    },
+    { timeout: 10_000, timeoutMsg: 'The empty-month slide did not show' },
+  );
+});
+
+Then(/^the overview chart total is "([^"]+)"$/, async (amount: string) => {
+  await browser.waitUntil(async () => (await (await $('[data-testid="chart-total"]')).getText()).trim() === amount, {
+    timeout: 10_000,
+    timeoutMsg: `The chart total did not become ${amount}`,
+  });
+});
+
+Then(/^the overview donut total is "([^"]+)"$/, async (amount: string) => {
+  await browser.waitUntil(async () => (await (await $('[data-testid="donut-total"]')).getText()).trim() === amount, {
+    timeout: 10_000,
+    timeoutMsg: `The donut total did not become ${amount}`,
+  });
+});
+
+Then(/^the overview top categories are "([^"]+)"$/, async (names: string) => {
+  const wanted = names.split(', ');
+  await browser.waitUntil(
+    () =>
+      browser.execute((expected) => {
+        const items = [...document.querySelectorAll<HTMLElement>('[data-testid="top-categories"] li')];
+        return items.length === expected.length && expected.every((name, index) => items[index].textContent?.includes(name));
+      }, wanted),
+    { timeout: 10_000, timeoutMsg: `The top categories did not become ${names}` },
+  );
+});
+
+Then(/^the overview lists the newest five entries as "([^"]+)"$/, async (notes: string) => {
+  const wanted = notes.split(', ');
+  await browser.waitUntil(
+    () =>
+      browser.execute((expected) => {
+        const rows = [...document.querySelectorAll<HTMLElement>('[data-testid="recent-entry"]')];
+        return rows.length === 5 && expected.every((note, index) => rows[index].textContent?.includes(note));
+      }, wanted),
+    { timeout: 10_000, timeoutMsg: `The recent list did not show ${notes}` },
+  );
+});
+
+When('I ask to view all entries', async () => {
+  await $('[data-testid="view-all-entries"]').click();
+});
+
+Then('the overview shows this month', async () => {
+  const wanted = monthLabel(0);
+  await browser.waitUntil(async () => (await monthText()) === wanted, {
+    timeout: 5_000,
+    timeoutMsg: `The overview did not show ${wanted}`,
+  });
+});
+
+Then('the overview shows last month', async () => {
+  const wanted = monthLabel(-1);
+  await browser.waitUntil(async () => (await monthText()) === wanted, {
+    timeout: 10_000,
+    timeoutMsg: `The overview did not show ${wanted}`,
+  });
+});
+
+Then("the overview's next-month arrow is disabled", async () => {
+  expect(await $('[data-testid="overview-next-month"]').isEnabled()).toBe(false);
+});
+
+When('I go back one month on the overview', async () => {
+  const before = await monthText();
+  await $('[data-testid="overview-previous-month"]').click();
+  await browser.waitUntil(async () => (await monthText()) !== before, {
+    timeout: 5_000,
+    timeoutMsg: 'The overview did not move back a month',
+  });
+  await settle();
+});
+
+When('I go forward one month on the overview', async () => {
+  const before = await monthText();
+  await $('[data-testid="overview-next-month"]').click();
+  await browser.waitUntil(async () => (await monthText()) !== before, {
+    timeout: 5_000,
+    timeoutMsg: 'The overview did not move forward a month',
+  });
+  await settle();
+});
+
+Then('the carousel shows the Spent slide', async () => {
+  await browser.waitUntil(async () => (await (await $('[data-testid="carousel"]')).getAttribute('data-slide')) === 'spent', {
+    timeout: 10_000,
+    timeoutMsg: 'The carousel did not show the Spent slide',
+  });
+});
+
+When('I hover over the carousel', async () => {
+  const carousel = await $('[data-testid="carousel"]');
+  pausedSlide = (await carousel.getAttribute('data-slide')) ?? '';
+  await carousel.moveTo();
+  // Let the pointer event land before the wait below measures anything.
+  await browser.pause(500);
+});
+
+Then('the carousel stays on the same slide', async () => {
+  await browser.pause(7_000);
+  expect(await $('[data-testid="carousel"]').getAttribute('data-slide')).toBe(pausedSlide);
+});
+
+When('I move the pointer off the carousel', async () => {
+  await $('[data-testid="overview-month"]').moveTo();
+});
+
+Then('the carousel moves to the next slide', async () => {
+  await browser.waitUntil(async () => (await (await $('[data-testid="carousel"]')).getAttribute('data-slide')) !== pausedSlide, {
+    timeout: 9_000,
+    timeoutMsg: 'The carousel did not start moving again',
+  });
+});

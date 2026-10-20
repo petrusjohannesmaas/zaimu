@@ -1,3 +1,122 @@
+<script lang="ts">
+  import { ChevronLeft, ChevronRight, Plus } from '@lucide/svelte';
+  import { api, type Entry, type MonthSummary } from '$lib/api';
+  import { Button } from '$lib/components/ui/button';
+  import { today } from '$lib/dates';
+  import { addMonths, isCurrentMonth, monthName, monthOf } from '$lib/entries';
+  import { entriesStore } from '$lib/entries.svelte';
+  import { carouselSlides, recentEntries } from '$lib/overview';
+  import type { Page } from '$lib/pages';
+  import EntryForm from '../../components/EntryForm.svelte';
+  import Carousel from './Carousel.svelte';
+  import EnvelopeDonut from './EnvelopeDonut.svelte';
+  import RecentEntries from './RecentEntries.svelte';
+  import SpendingChart from './SpendingChart.svelte';
+
+  let { onnavigate }: { onnavigate: (page: Page) => void } = $props();
+
+  let month = $state(monthOf(today()));
+  let summary = $state<MonthSummary | null>(null);
+  let entries = $state<Entry[]>([]);
+  let error = $state('');
+  let formOpen = $state(false);
+  let loadToken = 0;
+
+  const slides = $derived(summary ? carouselSlides(summary) : []);
+  const recent = $derived(recentEntries(entries));
+
+  function messageOf(value: unknown): string {
+    if (value && typeof value === 'object' && 'message' in value) return String(value.message);
+    return String(value);
+  }
+
+  async function load(forMonth: string) {
+    const token = ++loadToken;
+    error = '';
+    try {
+      const [nextSummary, nextEntries] = await Promise.all([api.monthSummary(forMonth), api.listEntries(forMonth)]);
+      if (token !== loadToken) return;
+      summary = nextSummary;
+      entries = nextEntries;
+    } catch (value) {
+      if (token !== loadToken) return;
+      summary = null;
+      entries = [];
+      error = messageOf(value);
+    }
+  }
+
+  // Reloads when the month changes and after any entry is saved or deleted.
+  $effect(() => {
+    const current = month;
+    void entriesStore.version;
+    void load(current);
+  });
+</script>
+
 <section class="p-8">
-  <h1 class="text-2xl font-semibold">Overview</h1>
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold">Overview</h1>
+      <div class="mt-3 flex items-center gap-2">
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Previous month"
+          data-testid="overview-previous-month"
+          onclick={() => (month = addMonths(month, -1))}
+        >
+          <ChevronLeft />
+        </Button>
+        <span class="min-w-40 text-center text-lg font-medium" data-testid="overview-month">{monthName(month)}</span>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Next month"
+          data-testid="overview-next-month"
+          disabled={isCurrentMonth(month, today())}
+          onclick={() => (month = addMonths(month, 1))}
+        >
+          <ChevronRight />
+        </Button>
+      </div>
+    </div>
+
+    <!-- The streak and the profile fill these areas in later sub-issues. -->
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-2" data-testid="streak-slot" aria-hidden="true"></div>
+      <Button data-testid="overview-add-entry" onclick={() => (formOpen = true)}>
+        <Plus />
+        Add entry
+      </Button>
+      <div
+        class="grid size-10 place-items-center rounded-full bg-muted text-sm font-medium text-muted-foreground"
+        data-testid="profile-slot"
+        aria-hidden="true"
+      >
+        ?
+      </div>
+    </div>
+  </header>
+
+  {#if error}
+    <p class="mt-8 text-sm text-destructive" role="alert" data-testid="overview-error">{error}</p>
+  {:else if summary}
+    <div class="mt-6 grid grid-cols-3 gap-5">
+      <div class="col-span-2">
+        <SpendingChart {summary} />
+      </div>
+      <Carousel {slides} />
+      <EnvelopeDonut {summary} />
+      <div class="col-span-2">
+        <RecentEntries entries={recent} onviewall={() => onnavigate('entries')} />
+      </div>
+    </div>
+  {:else}
+    <p class="mt-10 text-sm text-muted-foreground" data-testid="overview-loading">Loading the month…</p>
+  {/if}
 </section>
+
+{#if formOpen}
+  <EntryForm bind:open={formOpen} />
+{/if}

@@ -51,3 +51,9 @@
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* The Overview chart's previous-month series. LayerChart draws it as a path,
+   so the dash lives in a global class rather than a scoped style. */
+.previous-month-line {
+  stroke-dasharray: 6 4;
+}

@@ -46,11 +46,47 @@ export type EntryInput = {
   note: string;
 };
 
+export type DayTotal = {
+  day: number;
+  cumulativeCents: number;
+};
+
+export type EnvelopeTotal = {
+  envelope: Envelope;
+  cents: number;
+};
+
+export type CategoryTotal = {
+  name: string;
+  icon: string;
+  cents: number;
+};
+
+export type MonthSummary = {
+  month: string;
+  entryCount: number;
+  spentCents: number;
+  receivedCents: number;
+  savedCents: number;
+  wantCents: number;
+  surpriseCents: number;
+  previousSpentCents: number;
+  wantSharePercent: number | null;
+  surpriseSharePercent: number | null;
+  topSurpriseCategory: string | null;
+  changePercent: number | null;
+  daily: DayTotal[];
+  previousDaily: DayTotal[];
+  envelopes: EnvelopeTotal[];
+  topCategories: CategoryTotal[];
+};
+
 export const api = {
   listEntries: (month: string) => call<Entry[]>('list_entries', { month }),
   addEntry: (input: EntryInput) => call<number>('add_entry', { input }),
   updateEntry: (id: number, input: EntryInput) => call<void>('update_entry', { id, input }),
   deleteEntry: (id: number) => call<void>('delete_entry', { id }),
+  monthSummary: (month: string) => call<MonthSummary>('month_summary', { month }),
   listCategories: () => call<Category[]>('list_categories'),
   addCategory: (input: CategoryInput) => call<number>('add_category', { input }),
   updateCategory: (id: number, input: CategoryInput) => call<void>('update_category', { id, input }),

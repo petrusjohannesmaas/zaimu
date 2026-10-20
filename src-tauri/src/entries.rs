@@ -245,7 +245,7 @@ fn validate(
 }
 
 /// Parses `YYYY-MM` into its first day.
-fn month_start(month: &str) -> Result<NaiveDate, AppError> {
+pub(crate) fn month_start(month: &str) -> Result<NaiveDate, AppError> {
     NaiveDate::parse_from_str(&format!("{month}-01"), "%Y-%m-%d")
         .map_err(|_| AppError::invalid(format!("{month} is not a month")))
 }

@@ -6,6 +6,7 @@ use crate::clock::Clock;
 use crate::db::Database;
 use crate::entries::{self, Entry, EntryInput};
 use crate::error::AppError;
+use crate::overview::{self, MonthSummary};
 #[cfg(feature = "wdio")]
 use tauri::Manager;
 use tauri::State;
@@ -41,6 +42,12 @@ pub async fn update_entry(
 #[tauri::command]
 pub async fn delete_entry(id: i64, database: State<'_, Database>) -> Result<(), AppError> {
     database.with(|connection| entries::delete_entry(connection, id))
+}
+
+/// The Overview's totals for one month, with the previous month beside it.
+#[tauri::command]
+pub async fn month_summary(month: String, database: State<'_, Database>) -> Result<MonthSummary, AppError> {
+    database.with(|connection| overview::month_summary(connection, &month))
 }
 
 /// Every category, spending first.
