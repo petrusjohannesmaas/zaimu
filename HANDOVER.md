@@ -2,12 +2,10 @@
 
 20 October 2026. Branch `1-tauri-rebuild`, from `main`.
 
-The rebuild is in progress. Five of the fifteen sub-issues are finished and sit
-in Review (#2 to #6). #7, the Overview, is written and committed, but its Rust
-and end-to-end suites have not run yet, so it is still In Progress. Finished
-sub-issues stay open in Review until `/archive`; they are not closed or marked
-Done. The parent issue #1 stays In Progress while sub-issues remain, and moves
-to Review when all fifteen are finished.
+The rebuild is in progress. Six of the fifteen sub-issues are finished and sit
+in Review (#2 to #7). Finished sub-issues stay open in Review until `/archive`;
+they are not closed or marked Done. The parent issue #1 stays In Progress while
+sub-issues remain, and moves to Review when all fifteen are finished.
 
 ## Finished, in Review
 
@@ -95,7 +93,7 @@ Commit `1172227`.
 
 ### Overview: header, charts, recent entries and carousel (#7)
 
-Commit `716ee56`. Written, not yet verified.
+Commits `716ee56` and `0616cc3`.
 
 - `src-tauri/src/overview.rs` adds `month_summary(month)`: cumulative spending
   for every day of the month and the month before, all four envelope totals,
@@ -111,34 +109,29 @@ Commit `716ee56`. Written, not yet verified.
   empty-month slide.
 - Placeholder WebP files for the five carousel slides sit in
   `src/assets/illustrations/` until the owner's files arrive.
-- `npm test`: 48 passed in 11 files. `cargo test` and `npm run test:e2e` have
-  not run since this commit, because the machine was busy. Run both before
-  moving #7 to Review.
+- Every click in the sidebar counts as a visit, so clicking Overview while it
+  is already open reloads the month. The e2e feature seeds entries through the
+  backend, which bypasses the store counter the page watches.
 
 ## Tests at this point
 
-- `cargo test --manifest-path src-tauri/Cargo.toml`: 47 passed. #7's new Rust
-  tests have not run yet.
-- `npm test`: 48 passed in 11 files.
-- `npm run test:e2e`: all 5 feature files pass, 194 Cucumber steps in total
-  (app-window 6, appearance 38, categories 45, entries 80, shell 25). The
-  overview feature has not run yet.
+- `cargo test --manifest-path src-tauri/Cargo.toml`: 54 passed.
+- `npm test`: 49 passed in 11 files.
+- `npm run test:e2e`: all 6 feature files pass, 239 Cucumber steps in total
+  (app-window 6, appearance 38, categories 45, entries 80, overview 45,
+  shell 25).
 
 ## Next
 
-Run `cargo test` and `npm run test:e2e` for #7, fix anything they find, tick
-its boxes and move it to Review. Then take the sub-issues in order: #8
-tithing, #9 savings, #10 wishlist, #11 images, #12 wish funding, #13 streak,
-#14 reflection, #15 profile, #16 CSV export.
+Take the sub-issues in order: #8 tithing, #9 savings, #10 wishlist, #11
+images, #12 wish funding, #13 streak, #14 reflection, #15 profile, #16 CSV
+export.
 
 Each one follows the same loop: write the Gherkin scenarios for UI work, write
 the unit tests and watch them fail, write the smallest code that passes, run
 the whole suite, run `graphify update .`, tick the boxes, commit with
 `Refs #N`, and move the sub-issue to Review. Leave it open. The parent moves to
 Review only when all fifteen are finished.
-
-#7 needs `npx shadcn-svelte@latest add chart card` before the area chart,
-donut and carousel card can be built.
 
 ## Commands
 
@@ -166,8 +159,10 @@ graphify update .
 ## Notes for the next session
 
 - WebKitGTK quirks in the e2e driver: a click on a native `<option>` does
-  nothing, so `chooseOption` sets the value and dispatches `change`. Setting a
-  text field with WebDriver updates the DOM without Svelte seeing it, so
+  nothing, so `chooseOption` sets the value and dispatches `change`. The
+  driver's `moveTo` does not send `mouseenter`, so the Overview hover step
+  dispatches it too. Setting a text field with WebDriver updates the DOM
+  without Svelte seeing it, so
   `setField` sets the value and dispatches `input` and `change`. The editing
   scenario changes the envelope for this reason; the amount edit is covered by
   the Rust and Vitest suites.
