@@ -245,7 +245,7 @@
       <ul class="mt-3 space-y-2">
         {#each bought as item (item.id)}
           <li
-            class="flex items-center gap-3 rounded-xl border border-border px-4 py-3"
+            class="relative flex items-center gap-3 rounded-xl border border-border px-4 py-3"
             data-bought-id={item.id}
             data-testid="bought-wish"
           >

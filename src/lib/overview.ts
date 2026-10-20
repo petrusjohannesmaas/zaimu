@@ -125,8 +125,8 @@ function changeSlide(summary: MonthSummary): CarouselSlide {
 }
 
 function spentBody(summary: MonthSummary): string {
-  return summary.burnedCents > 0
-    ? `This month, incl. ${formatMoney(summary.burnedCents)} from savings.`
+  return summary.fromSavingsCents > 0
+    ? `This month, incl. ${formatMoney(summary.fromSavingsCents)} from savings.`
     : 'This month.';
 }
 

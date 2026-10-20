@@ -86,6 +86,7 @@ export type MonthSummary = {
   receivedCents: number;
   savedCents: number;
   burnedCents: number;
+  fromSavingsCents: number;
   wantCents: number;
   surpriseCents: number;
   previousSpentCents: number;

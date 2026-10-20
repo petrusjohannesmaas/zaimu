@@ -10,6 +10,7 @@ function summary(overrides: Partial<MonthSummary> = {}): MonthSummary {
     receivedCents: 0,
     savedCents: 2_000,
     burnedCents: 0,
+    fromSavingsCents: 0,
     wantCents: 5_000,
     surpriseCents: 2_500,
     previousSpentCents: 10_000,
@@ -92,9 +93,21 @@ describe('carouselSlides', () => {
   });
 
   it('adds the pots and any burn to the Saved slide', () => {
-    const slides = carouselSlides(summary({ burnedCents: 70_000 }), { generalCents: 60_000, wishFundCents: 40_000 });
+    const slides = carouselSlides(summary({ burnedCents: 70_000, fromSavingsCents: 70_000 }), {
+      generalCents: 60_000,
+      wishFundCents: 40_000,
+    });
     expect(slides[0].body).toContain('incl. R700.00 from savings');
     expect(slides[2].body).toBe('Savings R600.00 · Wish fund R400.00. Burned R700.00 this month.');
+  });
+
+  it('counts a wish purchase as from savings but not as burned', () => {
+    const slides = carouselSlides(summary({ burnedCents: 0, fromSavingsCents: 60_000 }), {
+      generalCents: 60_000,
+      wishFundCents: 40_000,
+    });
+    expect(slides[0].body).toContain('incl. R600.00 from savings');
+    expect(slides[2].body).toBe('Savings R600.00 · Wish fund R400.00');
   });
 
   it('starts the wish fund when both pots are empty', () => {

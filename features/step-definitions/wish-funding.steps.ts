@@ -138,6 +138,17 @@ When('I confirm the put back', async () => {
 
 When(/^I give the wish "([^"]+)" away$/, async (title: string) => {
   const card = await boughtCard(title);
+  await browser.execute(() => {
+    const w = window as unknown as { __sparkled: boolean };
+    w.__sparkled = false;
+    new MutationObserver((records) => {
+      for (const record of records) {
+        record.addedNodes.forEach((node) => {
+          if ((node as HTMLElement).dataset?.testid === 'give-away-sparkle') w.__sparkled = true;
+        });
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
   await (await card.$('[data-testid="give-away"]')).click();
   await browser.waitUntil(
     async () => {
@@ -171,4 +182,17 @@ Then(/^the Top wish shows "([^"]+)"$/, async (text: string) => {
     timeout: 10_000,
     timeoutMsg: `The Top wish did not show ${text}`,
   });
+});
+
+Then('a sparkle showed while the card went', async () => {
+  const sparkled = await browser.execute(() => (window as unknown as { __sparkled: boolean }).__sparkled);
+  expect(sparkled).toBe(true);
+});
+
+Then(/^the "([^"]+)" entry shows no flame$/, async (title: string) => {
+  const flame = await browser.execute((wanted) => {
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-testid="entry-row"]')];
+    return rows.some((row) => row.textContent?.includes(wanted) && row.querySelector('[data-testid="entry-flame"]') !== null);
+  }, title);
+  expect(flame).toBe(false);
 });

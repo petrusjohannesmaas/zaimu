@@ -42,6 +42,7 @@ pub struct MonthSummary {
     pub received_cents: i64,
     pub saved_cents: i64,
     pub burned_cents: i64,
+    pub from_savings_cents: i64,
     pub want_cents: i64,
     pub surprise_cents: i64,
     pub previous_spent_cents: i64,
@@ -78,7 +79,8 @@ pub fn month_summary(connection: &Connection, month: &str) -> Result<MonthSummar
     let spent_cents = envelopes.iter().map(|total| total.cents).sum();
     let previous_spent_cents: i64 = previous_daily_spent.values().sum();
     let received_cents = received_total(connection, start, next)?;
-    let burned_cents = burned_total(connection, start, next)?;
+    let burned_cents = burned_total(connection, start, next, true)?;
+    let from_savings_cents = burned_total(connection, start, next, false)?;
     let entry_count = entry_count(connection, start, next)?;
 
     let want_cents = cents_for(&envelopes, Envelope::Want);
@@ -92,6 +94,7 @@ pub fn month_summary(connection: &Connection, month: &str) -> Result<MonthSummar
         received_cents,
         saved_cents,
         burned_cents,
+        from_savings_cents,
         want_cents,
         surprise_cents,
         previous_spent_cents,
@@ -190,13 +193,19 @@ fn received_total(connection: &Connection, start: NaiveDate, end: NaiveDate) -> 
         .map_err(AppError::from)
 }
 
-fn burned_total(connection: &Connection, start: NaiveDate, end: NaiveDate) -> Result<i64, AppError> {
+/// Money spent from savings. With `burns_only`, wish purchases are left out.
+fn burned_total(
+    connection: &Connection,
+    start: NaiveDate,
+    end: NaiveDate,
+    burns_only: bool,
+) -> Result<i64, AppError> {
     connection
         .query_row(
             "SELECT COALESCE(SUM(from_general_cents + from_wish_fund_cents), 0)
              FROM entries
-             WHERE kind = 'spent' AND date >= ?1 AND date < ?2",
-            params![start.to_string(), end.to_string()],
+             WHERE kind = 'spent' AND date >= ?1 AND date < ?2 AND (?3 = 0 OR wish_id IS NULL)",
+            params![start.to_string(), end.to_string(), burns_only],
             |row| row.get(0),
         )
         .map_err(AppError::from)
@@ -435,6 +444,39 @@ mod tests {
         assert_eq!(summary.spent_cents, 170_000);
         assert_eq!(summary.saved_cents, 100_000);
         assert_eq!(summary.burned_cents, 70_000);
+        assert_eq!(summary.from_savings_cents, 70_000);
+    }
+
+    #[test]
+    fn a_wish_purchase_is_from_savings_but_not_a_burn() {
+        let connection = open_memory();
+        connection
+            .execute(
+                "INSERT INTO wishes (id, title, price_cents, position, status, created_on)
+                 VALUES (1, 'Bicycle', 100000, 1, 'bought', '2026-10-18')",
+                [],
+            )
+            .unwrap();
+        connection
+            .execute(
+                "INSERT INTO entries (date, kind, envelope, category_id, amount_cents, note, wish_id,
+                    from_general_cents, from_wish_fund_cents, created_at)
+                 VALUES ('2026-10-19', 'spent', 'want', 9, 100000, 'Bicycle', 1, 20000, 40000, '2026-10-19T00:00:00')",
+                [],
+            )
+            .unwrap();
+        connection
+            .execute(
+                "INSERT INTO entries (date, kind, envelope, category_id, amount_cents, note,
+                    from_general_cents, from_wish_fund_cents, created_at)
+                 VALUES ('2026-10-20', 'spent', 'surprise', 13, 5000, 'Repair', 5000, 0, '2026-10-20T00:00:00')",
+                [],
+            )
+            .unwrap();
+
+        let summary = month_summary(&connection, "2026-10").unwrap();
+        assert_eq!(summary.burned_cents, 5_000);
+        assert_eq!(summary.from_savings_cents, 65_000);
     }
 
     #[test]

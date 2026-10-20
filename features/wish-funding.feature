@@ -37,6 +37,18 @@ Feature: Wish funding
     Then the wishlist shows "Bicycle" under Bought
     And the "Bicycle" entry shows a star
 
+  Scenario: A bought wish's entry shows the star and cannot be edited
+    Given a saving of "2,500.00"
+    And a wish called "Bicycle" costing "1,000.00"
+    When I open the "Wishlist" page
+    And I click Bought on "Bicycle"
+    And I save the bought wish
+    Then the "Bicycle" entry shows a star
+    And the "Bicycle" entry shows no flame
+    When I open the "Bicycle" entry
+    And I save the entry
+    Then the form says "Use Put back on the Wishlist to change it"
+
   Scenario: Buying before a wish is funded
     Given a saving of "1,000.00"
     And a wish called "Bicycle" costing "1,000.00"
@@ -65,7 +77,8 @@ Feature: Wish funding
     And I click Bought on "Bicycle"
     And I save the bought wish
     When I give the wish "Bicycle" away
-    Then the wishlist has no bought wishes
+    Then a sparkle showed while the card went
+    And the wishlist has no bought wishes
     And the "Bicycle" entry keeps its star
 
   Scenario: The Top wish slide

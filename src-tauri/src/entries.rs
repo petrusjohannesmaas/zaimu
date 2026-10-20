@@ -123,7 +123,7 @@ pub fn list_entries(connection: &Connection, month: &str) -> Result<Vec<Entry>, 
     let mut statement = connection
         .prepare(
             "SELECT e.id, e.date, e.kind, e.envelope, e.category_id, c.name, c.icon, e.amount_cents, e.note,
-                    (e.from_general_cents + e.from_wish_fund_cents) > 0, e.wish_id
+                    (e.from_general_cents + e.from_wish_fund_cents) > 0 AND e.wish_id IS NULL, e.wish_id
              FROM entries e
              JOIN categories c ON c.id = e.category_id
              WHERE e.date >= ?1 AND e.date < ?2
@@ -199,6 +199,7 @@ pub fn add_entry_with_ready(
 /// Changes every editable field of one entry. The created date stays.
 pub fn update_entry(connection: &Connection, id: i64, input: &EntryInput, today: NaiveDate) -> Result<(), AppError> {
     let existing = stored_entry(connection, id)?.ok_or_else(|| AppError::not_found("That entry does not exist"))?;
+    existing.refuse_bought_wish()?;
     if existing.is_burn() {
         return Err(AppError::invalid("A burn cannot be edited. Delete it and log it again."));
     }
@@ -244,6 +245,7 @@ pub fn update_entry(connection: &Connection, id: i64, input: &EntryInput, today:
 /// Removes one entry. A saving that has already been spent stays.
 pub fn delete_entry(connection: &Connection, id: i64) -> Result<(), AppError> {
     let existing = stored_entry(connection, id)?.ok_or_else(|| AppError::not_found("That entry does not exist"))?;
+    existing.refuse_bought_wish()?;
     if existing.is_saving() {
         let pots = crate::savings::pots(connection)?;
         if pots.general_cents - existing.amount_cents < 0 || pots.wish_fund_cents - existing.to_wish_fund_cents < 0 {
@@ -263,11 +265,21 @@ struct StoredEntry {
     to_wish_fund_cents: i64,
     from_general_cents: i64,
     from_wish_fund_cents: i64,
+    wish_id: Option<i64>,
 }
 
 impl StoredEntry {
     fn is_saving(&self) -> bool {
         self.kind == Kind::Spent && self.envelope == Some(Envelope::Saving)
+    }
+
+    fn refuse_bought_wish(&self) -> Result<(), AppError> {
+        if self.wish_id.is_some() {
+            return Err(AppError::invalid(
+                "This entry is a bought wish. Use Put back on the Wishlist to change it.",
+            ));
+        }
+        Ok(())
     }
 
     fn is_burn(&self) -> bool {
@@ -279,7 +291,7 @@ fn stored_entry(connection: &Connection, id: i64) -> Result<Option<StoredEntry>,
     connection
         .query_row(
             "SELECT kind, envelope, category_id, amount_cents, to_wish_fund_cents,
-                    from_general_cents, from_wish_fund_cents
+                    from_general_cents, from_wish_fund_cents, wish_id
              FROM entries WHERE id = ?1",
             [id],
             |row| {
@@ -291,6 +303,7 @@ fn stored_entry(connection: &Connection, id: i64) -> Result<Option<StoredEntry>,
                     to_wish_fund_cents: row.get(4)?,
                     from_general_cents: row.get(5)?,
                     from_wish_fund_cents: row.get(6)?,
+                    wish_id: row.get(7)?,
                 })
             },
         )
@@ -568,6 +581,59 @@ mod tests {
         assert!(spent.from_savings);
         assert_eq!(spent.envelope, Some(Envelope::Surprise));
         assert_eq!(spent.amount_cents, 70_000);
+    }
+
+    fn bought_wish_entry(connection: &Connection) -> i64 {
+        connection
+            .execute(
+                "INSERT INTO wishes (id, title, price_cents, position, status, created_on)
+                 VALUES (1, 'Bicycle', 100000, 1, 'bought', '2026-10-18')",
+                [],
+            )
+            .unwrap();
+        connection
+            .execute(
+                "INSERT INTO entries (date, kind, envelope, category_id, amount_cents, note, wish_id,
+                    from_general_cents, from_wish_fund_cents, created_at)
+                 VALUES ('2026-10-19', 'spent', 'want', 9, 100000, 'Bicycle', 1, 20000, 40000, '2026-10-19T00:00:00')",
+                [],
+            )
+            .unwrap();
+        connection.last_insert_rowid()
+    }
+
+    #[test]
+    fn a_bought_wish_entry_is_not_marked_as_a_burn() {
+        let connection = open_memory();
+        bought_wish_entry(&connection);
+        let listed = list_entries(&connection, "2026-10").unwrap();
+        assert!(!listed[0].from_savings);
+        assert_eq!(listed[0].wish_id, Some(1));
+    }
+
+    #[test]
+    fn a_bought_wish_entry_cannot_be_edited_or_deleted() {
+        let connection = open_memory();
+        let id = bought_wish_entry(&connection);
+        let mut input = burn_as_input();
+        input.note = "Changed".to_string();
+
+        let error = update_entry(&connection, id, &input, today()).unwrap_err();
+        assert!(error.message.contains("Put back on the Wishlist"), "{}", error.message);
+        let error = delete_entry(&connection, id).unwrap_err();
+        assert!(error.message.contains("Put back on the Wishlist"), "{}", error.message);
+        assert_eq!(list_entries(&connection, "2026-10").unwrap().len(), 1);
+    }
+
+    fn burn_as_input() -> EntryInput {
+        EntryInput {
+            date: "2026-10-19".to_string(),
+            kind: Kind::Spent,
+            envelope: Some(Envelope::Want),
+            category_id: 9,
+            amount_cents: 100_000,
+            note: String::new(),
+        }
     }
 
     #[test]

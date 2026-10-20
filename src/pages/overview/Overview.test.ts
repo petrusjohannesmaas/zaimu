@@ -12,6 +12,7 @@ function summary(overrides: Partial<MonthSummary> = {}): MonthSummary {
     receivedCents: 0,
     savedCents: 2_000,
     burnedCents: 0,
+    fromSavingsCents: 0,
     wantCents: 5_000,
     surpriseCents: 2_500,
     previousSpentCents: 10_000,
