@@ -11,6 +11,8 @@ export function fakeStore(
   const saves: Record<string, unknown>[] = [];
   const paths: string[] = [];
   const failing = { load: false, save: false };
+  // Set `hold` to a promise to keep every save pending until it settles.
+  const gate: { hold: Promise<void> | null } = { hold: null };
 
   mockIPC((cmd, args) => {
     const a = (args ?? {}) as Record<string, unknown>;
@@ -24,14 +26,18 @@ export function fakeStore(
       case 'plugin:store|set':
         data.set(a.key as string, a.value);
         return null;
-      case 'plugin:store|save':
-        if (failing.save) throw new Error('The disk is full');
-        saves.push(Object.fromEntries(data));
-        return null;
+      case 'plugin:store|save': {
+        const write = () => {
+          if (failing.save) throw new Error('The disk is full');
+          saves.push(Object.fromEntries(data));
+          return null;
+        };
+        return gate.hold ? gate.hold.then(write) : write();
+      }
       default:
         return others(cmd, args);
     }
   });
 
-  return { data, saves, paths, failing };
+  return { data, saves, paths, failing, gate };
 }

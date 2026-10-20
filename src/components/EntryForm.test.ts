@@ -125,7 +125,7 @@ describe('EntryForm', () => {
     expect(message).toContain('The entry was saved');
     expect(message).toContain('last-used category');
     expect(message).toContain('The disk is full');
-    expect(message).toContain('Press Close to close');
+    expect(message).toContain('Press Close.');
     expect((screen.getByTestId('entry-amount') as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByTestId('entry-save').textContent).toContain('Close');
     expect(calls.filter((cmd) => cmd === 'add_entry')).toHaveLength(1);

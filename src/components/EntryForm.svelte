@@ -139,7 +139,7 @@
       open = false;
     } catch (value) {
       stored = true;
-      error = `The entry was saved, but the last-used category could not be remembered. ${messageOf(value)} Press Close to close.`;
+      error = `The entry was saved, but the last-used category could not be remembered. ${messageOf(value)} Press Close.`;
     } finally {
       saving = false;
     }

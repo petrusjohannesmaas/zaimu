@@ -117,7 +117,7 @@
       open = false;
     } catch (value) {
       stored = true;
-      error = `The burn was saved, but the last-used category could not be remembered. ${messageOf(value)} Press Close to close.`;
+      error = `The burn was saved, but the last-used category could not be remembered. ${messageOf(value)} Press Close.`;
     } finally {
       saving = false;
     }

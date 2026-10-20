@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import type { Category, Pots } from '$lib/api';
 import { fakeStore } from '../../test/fake-store';
+import { settings } from '$lib/settings.svelte';
 import BurnForm from './BurnForm.svelte';
 
 const categories: Category[] = [
@@ -101,7 +102,7 @@ describe('BurnForm', () => {
     expect(message).toContain('The burn was saved');
     expect(message).toContain('last-used category');
     expect(message).toContain('The disk is full');
-    expect(message).toContain('Press Close to close');
+    expect(message).toContain('Press Close.');
     expect(onsaved).not.toHaveBeenCalled();
     expect((amount as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByTestId('burn-note') as HTMLTextAreaElement).disabled).toBe(true);
@@ -111,5 +112,59 @@ describe('BurnForm', () => {
     expect(calls.filter((call) => call.command === 'add_burn')).toHaveLength(1);
     expect(onsaved).toHaveBeenCalledTimes(1);
     expect(onsaved.mock.calls[0][0].lostWishes[0].title).toBe('Bicycle');
+  });
+
+  async function fillAndSave(onsaved: () => void) {
+    render(BurnForm, { open: true, pots, onsaved });
+    const amount = await screen.findByTestId('burn-amount');
+    await fireEvent.input(amount, { target: { value: '500' } });
+    await fireEvent.click(screen.getByTestId('burn-save'));
+  }
+
+  it('tells the page once when Esc closes the form after a failed settings save', async () => {
+    const { store } = backend();
+    store.failing.save = true;
+    const onsaved = vi.fn();
+    await fillAndSave(onsaved);
+    await screen.findByTestId('burn-error');
+    expect(onsaved).not.toHaveBeenCalled();
+
+    await fireEvent.keyDown(screen.getByTestId('burn-form'), { key: 'Escape' });
+    await waitFor(() => expect(onsaved).toHaveBeenCalledTimes(1));
+    expect(onsaved.mock.calls[0][0].lostWishes[0].title).toBe('Bicycle');
+  });
+
+  it('tells the page once when the form closes while the settings save is pending, then fails', async () => {
+    const { store } = backend();
+    let fail!: () => void;
+    store.failing.save = true;
+    store.gate.hold = new Promise<void>((resolve) => (fail = resolve));
+    const onsaved = vi.fn();
+    await fillAndSave(onsaved);
+    await waitFor(() => expect(screen.getByTestId('burn-save').hasAttribute('disabled')).toBe(true));
+    expect(onsaved).not.toHaveBeenCalled();
+
+    await fireEvent.keyDown(screen.getByTestId('burn-form'), { key: 'Escape' });
+    await waitFor(() => expect(onsaved).toHaveBeenCalledTimes(1));
+
+    fail();
+    await waitFor(() => expect(settings.saveError).toContain('The disk is full'));
+    expect(onsaved).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the page once when the form closes while the settings save is pending, then succeeds', async () => {
+    const { store } = backend();
+    let release!: () => void;
+    store.gate.hold = new Promise<void>((resolve) => (release = resolve));
+    const onsaved = vi.fn();
+    await fillAndSave(onsaved);
+    await waitFor(() => expect(screen.getByTestId('burn-save').hasAttribute('disabled')).toBe(true));
+
+    await fireEvent.keyDown(screen.getByTestId('burn-form'), { key: 'Escape' });
+    await waitFor(() => expect(onsaved).toHaveBeenCalledTimes(1));
+
+    release();
+    await waitFor(() => expect(store.saves.length).toBeGreaterThan(0));
+    expect(onsaved).toHaveBeenCalledTimes(1);
   });
 });
