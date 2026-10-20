@@ -121,6 +121,15 @@ pub fn pots(connection: &Connection) -> Result<Pots, AppError> {
     })
 }
 
+/// Each active wish's share of the wish fund, in position order.
+pub fn allocations(connection: &Connection) -> Result<Vec<(i64, i64)>, AppError> {
+    let fund = pots(connection)?.wish_fund_cents;
+    Ok(allocations_for(connection, fund)?
+        .into_iter()
+        .map(|wish| (wish.id, wish.cents))
+        .collect())
+}
+
 /// Burns money for something that could not wait. General savings go first,
 /// then the wish fund, and a burn above both pots is refused.
 pub fn add_burn(connection: &Connection, input: &BurnInput, today: NaiveDate) -> Result<BurnResult, AppError> {
@@ -141,8 +150,8 @@ pub fn add_burn(connection: &Connection, input: &BurnInput, today: NaiveDate) ->
     let from_general = before.general_cents.max(0).min(input.amount_cents);
     let from_wish = input.amount_cents - from_general;
 
-    let before_wishes = allocations(connection, before.wish_fund_cents)?;
-    let after_wishes = allocations(connection, before.wish_fund_cents - from_wish)?;
+    let before_wishes = allocations_for(connection, before.wish_fund_cents)?;
+    let after_wishes = allocations_for(connection, before.wish_fund_cents - from_wish)?;
     let ready_wishes = newly_ready(&before_wishes, &after_wishes);
     let lost_wishes = lost_progress(&before_wishes, &after_wishes);
 
@@ -179,8 +188,8 @@ pub fn rebalance_preview(connection: &Connection) -> Result<RebalancePreview, Ap
     let total = before.total_cents().max(0);
     let target_wish = total * WISH_SHARE / 100;
     let after = Pots { general_cents: total - target_wish, wish_fund_cents: target_wish };
-    let before_wishes = allocations(connection, before.wish_fund_cents)?;
-    let after_wishes = allocations(connection, after.wish_fund_cents)?;
+    let before_wishes = allocations_for(connection, before.wish_fund_cents)?;
+    let after_wishes = allocations_for(connection, after.wish_fund_cents)?;
 
     let wishes = before_wishes
         .iter()
@@ -212,8 +221,8 @@ pub fn rebalance(connection: &Connection, today: NaiveDate) -> Result<RebalanceR
             .map_err(AppError::from)?;
     }
 
-    let before_wishes = allocations(connection, preview.before.wish_fund_cents)?;
-    let after_wishes = allocations(connection, preview.after.wish_fund_cents)?;
+    let before_wishes = allocations_for(connection, preview.before.wish_fund_cents)?;
+    let after_wishes = allocations_for(connection, preview.after.wish_fund_cents)?;
     Ok(RebalanceResult {
         ready_wishes: newly_ready(&before_wishes, &after_wishes),
         lost_wishes: lost_progress(&before_wishes, &after_wishes),
@@ -226,7 +235,7 @@ fn query_sum(connection: &Connection, sql: &str) -> Result<i64, AppError> {
 }
 
 /// Active wishes take from the fund in position order, each up to its price.
-fn allocations(connection: &Connection, wish_fund_cents: i64) -> Result<Vec<WishAllocation>, AppError> {
+fn allocations_for(connection: &Connection, wish_fund_cents: i64) -> Result<Vec<WishAllocation>, AppError> {
     let mut statement = connection
         .prepare("SELECT id, title, price_cents FROM wishes WHERE status = 'active' ORDER BY position, id")
         .map_err(AppError::from)?;
@@ -275,7 +284,6 @@ mod tests {
     use super::*;
     use crate::db::open_memory;
     use crate::entries::{EntryInput, Kind, add_entry};
-    use crate::wishes::insert_for_e2e;
 
     fn day() -> NaiveDate {
         NaiveDate::from_ymd_opt(2026, 10, 20).unwrap()
@@ -304,6 +312,20 @@ mod tests {
 
     fn save(connection: &Connection, amount_cents: i64) {
         add_entry(connection, &saving(amount_cents), day()).unwrap();
+    }
+
+    fn wish(connection: &Connection, title: &str, price_cents: i64) {
+        crate::wishes::add_wish(
+            connection,
+            &crate::wishes::WishInput {
+                title: title.to_string(),
+                price_cents,
+                url: String::new(),
+                note: String::new(),
+            },
+            day(),
+        )
+        .unwrap();
     }
 
     #[test]
@@ -344,7 +366,7 @@ mod tests {
     fn a_burn_that_reaches_the_wish_fund_names_the_lost_wish() {
         let connection = open_memory();
         save(&connection, 100_000);
-        insert_for_e2e(&connection, "Bicycle", 80_000, 1, day()).unwrap();
+        wish(&connection, "Bicycle", 80_000);
 
         let result = add_burn(&connection, &burn(70_000), day()).unwrap();
         assert_eq!(result.from_wish_fund_cents, 10_000);
@@ -355,7 +377,7 @@ mod tests {
     fn a_burn_from_general_savings_leaves_wish_progress_alone() {
         let connection = open_memory();
         save(&connection, 100_000);
-        insert_for_e2e(&connection, "Bicycle", 80_000, 1, day()).unwrap();
+        wish(&connection, "Bicycle", 80_000);
 
         let result = add_burn(&connection, &burn(50_000), day()).unwrap();
         assert_eq!(result.from_general_cents, 50_000);
@@ -367,7 +389,7 @@ mod tests {
     fn rebalance_moves_both_pots_back_to_forty_sixty() {
         let connection = open_memory();
         save(&connection, 100_000);
-        insert_for_e2e(&connection, "Bicycle", 20_000, 1, day()).unwrap();
+        wish(&connection, "Bicycle", 20_000);
         add_burn(&connection, &burn(70_000), day()).unwrap();
 
         let preview = rebalance_preview(&connection).unwrap();
