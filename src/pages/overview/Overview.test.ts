@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { mockIPC } from '@tauri-apps/api/mocks';
-import type { Entry, MonthSummary, TithingSummary } from '$lib/api';
+import type { Entry, MonthSummary, Pots, TithingSummary } from '$lib/api';
 import Overview from './Overview.svelte';
 
 function summary(overrides: Partial<MonthSummary> = {}): MonthSummary {
@@ -11,6 +11,7 @@ function summary(overrides: Partial<MonthSummary> = {}): MonthSummary {
     spentCents: 12_500,
     receivedCents: 0,
     savedCents: 2_000,
+    burnedCents: 0,
     wantCents: 5_000,
     surpriseCents: 2_500,
     previousSpentCents: 10_000,
@@ -59,13 +60,20 @@ function entry(id: number, note: string): Entry {
     icon: 'shopping-cart',
     amountCents: 1_000 + id,
     note,
+    fromSavings: false,
   };
 }
 
-function backend(monthSummary: MonthSummary, entries: Entry[], tithingSummary: TithingSummary | null = tithing()) {
+function backend(
+  monthSummary: MonthSummary,
+  entries: Entry[],
+  tithingSummary: TithingSummary | null = tithing(),
+  pots: Pots = { generalCents: 60_000, wishFundCents: 40_000 },
+) {
   mockIPC((command) => {
     if (command === 'month_summary') return monthSummary;
     if (command === 'tithing_summary') return tithingSummary;
+    if (command === 'savings_summary') return pots;
     if (command === 'list_entries') return entries;
     return undefined;
   });
@@ -123,6 +131,7 @@ describe('Overview', () => {
     mockIPC((command) => {
       if (command === 'month_summary') return current;
       if (command === 'tithing_summary') return null;
+      if (command === 'savings_summary') return { generalCents: 0, wishFundCents: 0 };
       if (command === 'list_entries') return [];
       return undefined;
     });

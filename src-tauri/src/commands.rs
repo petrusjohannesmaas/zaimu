@@ -7,6 +7,7 @@ use crate::db::Database;
 use crate::entries::{self, Entry, EntryInput};
 use crate::error::AppError;
 use crate::overview::{self, MonthSummary};
+use crate::savings::{self, BurnInput, BurnResult, Pots, RebalancePreview, RebalanceResult};
 use crate::tithing::{self, TithingSummary};
 #[cfg(feature = "wdio")]
 use tauri::Manager;
@@ -55,6 +56,37 @@ pub async fn month_summary(month: String, database: State<'_, Database>) -> Resu
 #[tauri::command]
 pub async fn tithing_summary(database: State<'_, Database>) -> Result<Option<TithingSummary>, AppError> {
     database.with(|connection| tithing::tithing_summary(connection))
+}
+
+/// What the two savings pots hold.
+#[tauri::command]
+pub async fn savings_summary(database: State<'_, Database>) -> Result<Pots, AppError> {
+    database.with(|connection| savings::pots(connection))
+}
+
+/// Burns savings for one entry and returns which wishes gained or lost.
+#[tauri::command]
+pub async fn add_burn(
+    input: BurnInput,
+    database: State<'_, Database>,
+    clock: State<'_, Clock>,
+) -> Result<BurnResult, AppError> {
+    database.with(|connection| savings::add_burn(connection, &input, clock.today()))
+}
+
+/// What a rebalance would do to the pots and each wish.
+#[tauri::command]
+pub async fn rebalance_preview(database: State<'_, Database>) -> Result<RebalancePreview, AppError> {
+    database.with(|connection| savings::rebalance_preview(connection))
+}
+
+/// Splits both pots 40/60 again with one transfer.
+#[tauri::command]
+pub async fn rebalance(
+    database: State<'_, Database>,
+    clock: State<'_, Clock>,
+) -> Result<RebalanceResult, AppError> {
+    database.with(|connection| savings::rebalance(connection, clock.today()))
 }
 
 /// Every category, spending first.
@@ -106,6 +138,20 @@ pub async fn e2e_set_today(date: Option<String>, clock: State<'_, Clock>) -> Res
         .transpose()?;
     clock.set_today(date);
     Ok(())
+}
+
+/// Adds an active wish for a scenario that needs one before the wishlist has
+/// a screen. Only a `wdio` build has this command.
+#[cfg(feature = "wdio")]
+#[tauri::command]
+pub async fn e2e_add_wish(
+    title: String,
+    price_cents: i64,
+    position: i64,
+    database: State<'_, Database>,
+    clock: State<'_, Clock>,
+) -> Result<i64, AppError> {
+    database.with(|connection| crate::wishes::insert_for_e2e(connection, &title, price_cents, position, clock.today()))
 }
 
 /// Empties every table and reseeds the categories, before each end-to-end

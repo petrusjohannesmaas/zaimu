@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ChevronLeft, ChevronRight, Plus } from '@lucide/svelte';
-  import { api, type Entry, type MonthSummary, type TithingSummary } from '$lib/api';
+  import { api, type Entry, type MonthSummary, type Pots, type TithingSummary } from '$lib/api';
   import { Button } from '$lib/components/ui/button';
   import { today } from '$lib/dates';
   import { addMonths, isCurrentMonth, monthName, monthOf } from '$lib/entries';
@@ -19,12 +19,13 @@
   let month = $state(monthOf(today()));
   let summary = $state<MonthSummary | null>(null);
   let tithing = $state<TithingSummary | null>(null);
+  let savings = $state<Pots>({ generalCents: 0, wishFundCents: 0 });
   let entries = $state<Entry[]>([]);
   let error = $state('');
   let formOpen = $state(false);
   let loadToken = 0;
 
-  const slides = $derived(summary ? carouselSlides(summary) : []);
+  const slides = $derived(summary ? carouselSlides(summary, savings) : []);
   const recent = $derived(recentEntries(entries));
 
   function messageOf(value: unknown): string {
@@ -36,19 +37,22 @@
     const token = ++loadToken;
     error = '';
     try {
-      const [nextSummary, nextTithing, nextEntries] = await Promise.all([
+      const [nextSummary, nextTithing, nextSavings, nextEntries] = await Promise.all([
         api.monthSummary(forMonth),
         api.tithingSummary(),
+        api.savingsSummary(),
         api.listEntries(forMonth),
       ]);
       if (token !== loadToken) return;
       summary = nextSummary;
       tithing = nextTithing;
+      savings = nextSavings;
       entries = nextEntries;
     } catch (value) {
       if (token !== loadToken) return;
       summary = null;
       tithing = null;
+      savings = { generalCents: 0, wishFundCents: 0 };
       entries = [];
       error = messageOf(value);
     }

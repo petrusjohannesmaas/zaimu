@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronLeft, ChevronRight, Plus, Search } from '@lucide/svelte';
+  import { ChevronLeft, ChevronRight, Flame, Plus, Search } from '@lucide/svelte';
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
   import { api, type Category, type Entry, type EntryFilters } from '$lib/api';
@@ -151,6 +151,17 @@
                       {entry.categoryName}{entry.envelope ? ` · ${entry.envelope}` : ''}
                     </span>
                   </span>
+                  {#if entry.fromSavings}
+                    <span
+                      role="img"
+                      aria-label="Paid from savings"
+                      title="Paid from savings"
+                      class="text-muted-foreground"
+                      data-testid="entry-flame"
+                    >
+                      <Flame size={14} />
+                    </span>
+                  {/if}
                   <span class="text-sm font-medium" data-testid="entry-amount">
                     {entry.kind === 'received' ? '+' : ''}{formatMoney(entry.amountCents)}
                   </span>

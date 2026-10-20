@@ -35,6 +35,7 @@ export type Entry = {
   icon: string;
   amountCents: number;
   note: string;
+  fromSavings: boolean;
 };
 
 export type EntryInput = {
@@ -77,6 +78,7 @@ export type MonthSummary = {
   spentCents: number;
   receivedCents: number;
   savedCents: number;
+  burnedCents: number;
   wantCents: number;
   surpriseCents: number;
   previousSpentCents: number;
@@ -90,6 +92,51 @@ export type MonthSummary = {
   topCategories: CategoryTotal[];
 };
 
+export type Pots = {
+  generalCents: number;
+  wishFundCents: number;
+};
+
+export type WishRef = {
+  id: number;
+  title: string;
+};
+
+export type BurnInput = {
+  date: string;
+  envelope: Envelope | null;
+  categoryId: number;
+  amountCents: number;
+  note: string;
+};
+
+export type BurnResult = {
+  entryId: number;
+  fromGeneralCents: number;
+  fromWishFundCents: number;
+  readyWishes: WishRef[];
+  lostWishes: WishRef[];
+};
+
+export type WishShift = {
+  id: number;
+  title: string;
+  beforeCents: number;
+  afterCents: number;
+};
+
+export type RebalancePreview = {
+  before: Pots;
+  after: Pots;
+  wishes: WishShift[];
+};
+
+export type RebalanceResult = {
+  preview: RebalancePreview;
+  readyWishes: WishRef[];
+  lostWishes: WishRef[];
+};
+
 export const api = {
   listEntries: (month: string) => call<Entry[]>('list_entries', { month }),
   addEntry: (input: EntryInput) => call<number>('add_entry', { input }),
@@ -97,6 +144,10 @@ export const api = {
   deleteEntry: (id: number) => call<void>('delete_entry', { id }),
   monthSummary: (month: string) => call<MonthSummary>('month_summary', { month }),
   tithingSummary: () => call<TithingSummary | null>('tithing_summary'),
+  savingsSummary: () => call<Pots>('savings_summary'),
+  addBurn: (input: BurnInput) => call<BurnResult>('add_burn', { input }),
+  rebalancePreview: () => call<RebalancePreview>('rebalance_preview'),
+  rebalance: () => call<RebalanceResult>('rebalance'),
   listCategories: () => call<Category[]>('list_categories'),
   addCategory: (input: CategoryInput) => call<number>('add_category', { input }),
   updateCategory: (id: number, input: CategoryInput) => call<void>('update_category', { id, input }),

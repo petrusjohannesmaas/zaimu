@@ -8,6 +8,7 @@ pub mod overview;
 pub mod paths;
 pub mod savings;
 pub mod tithing;
+pub mod wishes;
 
 use tauri::Manager;
 
@@ -39,6 +40,10 @@ pub fn run() {
             commands::delete_entry,
             commands::month_summary,
             commands::tithing_summary,
+            commands::savings_summary,
+            commands::add_burn,
+            commands::rebalance_preview,
+            commands::rebalance,
             commands::list_categories,
             commands::add_category,
             commands::update_category,
@@ -47,6 +52,8 @@ pub fn run() {
             commands::delete_category,
             #[cfg(feature = "wdio")]
             commands::e2e_set_today,
+            #[cfg(feature = "wdio")]
+            commands::e2e_add_wish,
             #[cfg(feature = "wdio")]
             commands::e2e_reset,
         ]);

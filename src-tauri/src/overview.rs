@@ -41,6 +41,7 @@ pub struct MonthSummary {
     pub spent_cents: i64,
     pub received_cents: i64,
     pub saved_cents: i64,
+    pub burned_cents: i64,
     pub want_cents: i64,
     pub surprise_cents: i64,
     pub previous_spent_cents: i64,
@@ -77,6 +78,7 @@ pub fn month_summary(connection: &Connection, month: &str) -> Result<MonthSummar
     let spent_cents = envelopes.iter().map(|total| total.cents).sum();
     let previous_spent_cents: i64 = previous_daily_spent.values().sum();
     let received_cents = received_total(connection, start, next)?;
+    let burned_cents = burned_total(connection, start, next)?;
     let entry_count = entry_count(connection, start, next)?;
 
     let want_cents = cents_for(&envelopes, Envelope::Want);
@@ -89,6 +91,7 @@ pub fn month_summary(connection: &Connection, month: &str) -> Result<MonthSummar
         spent_cents,
         received_cents,
         saved_cents,
+        burned_cents,
         want_cents,
         surprise_cents,
         previous_spent_cents,
@@ -181,6 +184,18 @@ fn received_total(connection: &Connection, start: NaiveDate, end: NaiveDate) -> 
             "SELECT COALESCE(SUM(amount_cents), 0)
              FROM entries
              WHERE kind = 'received' AND date >= ?1 AND date < ?2",
+            params![start.to_string(), end.to_string()],
+            |row| row.get(0),
+        )
+        .map_err(AppError::from)
+}
+
+fn burned_total(connection: &Connection, start: NaiveDate, end: NaiveDate) -> Result<i64, AppError> {
+    connection
+        .query_row(
+            "SELECT COALESCE(SUM(from_general_cents + from_wish_fund_cents), 0)
+             FROM entries
+             WHERE kind = 'spent' AND date >= ?1 AND date < ?2",
             params![start.to_string(), end.to_string()],
             |row| row.get(0),
         )
@@ -401,6 +416,25 @@ mod tests {
         assert_eq!(summary.surprise_share_percent, None);
         assert_eq!(summary.top_surprise_category, None);
         assert_eq!(summary.change_percent, None);
+    }
+
+    #[test]
+    fn counts_a_burn_as_spending_and_records_how_much_came_from_savings() {
+        let connection = open_memory();
+        add(&connection, &spent("2026-10-05", 14, Envelope::Saving, 100_000));
+        let burn = crate::savings::BurnInput {
+            date: "2026-10-20".to_string(),
+            envelope: Some(Envelope::Surprise),
+            category_id: 13,
+            amount_cents: 70_000,
+            note: "Repair".to_string(),
+        };
+        crate::savings::add_burn(&connection, &burn, day("2026-10-31")).unwrap();
+
+        let summary = month_summary(&connection, "2026-10").unwrap();
+        assert_eq!(summary.spent_cents, 170_000);
+        assert_eq!(summary.saved_cents, 100_000);
+        assert_eq!(summary.burned_cents, 70_000);
     }
 
     #[test]

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronRight } from '@lucide/svelte';
+  import { ChevronRight, Flame } from '@lucide/svelte';
   import { Card } from '$lib/components/ui/card';
   import type { Entry } from '$lib/api';
   import { formatShortDate } from '$lib/dates';
@@ -36,6 +36,17 @@
             <span class="block truncate text-sm">{entry.note || entry.categoryName}</span>
             <span class="block text-xs text-muted-foreground">{formatShortDate(entry.date)} · {entry.categoryName}</span>
           </span>
+          {#if entry.fromSavings}
+            <span
+              role="img"
+              aria-label="Paid from savings"
+              title="Paid from savings"
+              class="text-muted-foreground"
+              data-testid="recent-flame"
+            >
+              <Flame size={14} />
+            </span>
+          {/if}
           <span class="text-sm font-medium" data-testid="recent-amount">
             {entry.kind === 'received' ? '+' : ''}{formatMoney(entry.amountCents)}
           </span>

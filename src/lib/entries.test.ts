@@ -25,6 +25,7 @@ function entry(partial: Partial<Entry>): Entry {
     icon: 'shopping-cart',
     amountCents: 1000,
     note: '',
+    fromSavings: false,
     ...partial,
   };
 }

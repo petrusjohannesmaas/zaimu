@@ -1,7 +1,7 @@
 // Shapes the Overview's month summary into the chart's points and the
 // carousel's slides. The Rust side owns the totals; this file only decides
 // how they read.
-import type { Entry, Envelope, MonthSummary } from './api';
+import type { Entry, Envelope, MonthSummary, Pots } from './api';
 import { monthName } from './entries';
 import { formatMoney } from './money';
 
@@ -120,8 +120,26 @@ function changeSlide(summary: MonthSummary): CarouselSlide {
   };
 }
 
+function spentBody(summary: MonthSummary): string {
+  return summary.burnedCents > 0
+    ? `This month, incl. ${formatMoney(summary.burnedCents)} from savings.`
+    : 'This month.';
+}
+
+function savedBody(summary: MonthSummary, pots: Pots): string {
+  const empty = pots.generalCents === 0 && pots.wishFundCents === 0;
+  let body = empty
+    ? 'Every rand counts. Your first saving starts your wish fund.'
+    : `Savings ${formatMoney(pots.generalCents)} · Wish fund ${formatMoney(pots.wishFundCents)}`;
+  if (summary.burnedCents > 0) body += `${empty ? ' ' : '. '}Burned ${formatMoney(summary.burnedCents)} this month.`;
+  return body;
+}
+
 /** Every slide the carousel shows for the month, or the empty-month slide. */
-export function carouselSlides(summary: MonthSummary): CarouselSlide[] {
+export function carouselSlides(
+  summary: MonthSummary,
+  pots: Pots = { generalCents: 0, wishFundCents: 0 },
+): CarouselSlide[] {
   if (summary.entryCount === 0) {
     return [
       {
@@ -138,7 +156,7 @@ export function carouselSlides(summary: MonthSummary): CarouselSlide[] {
       id: 'spent',
       title: 'Spent',
       headline: formatMoney(summary.spentCents),
-      body: 'This month.',
+      body: spentBody(summary),
       image: 'spent',
     },
     {
@@ -152,7 +170,7 @@ export function carouselSlides(summary: MonthSummary): CarouselSlide[] {
       id: 'saved',
       title: 'Saved',
       headline: formatMoney(summary.savedCents),
-      body: 'Put away this month.',
+      body: savedBody(summary, pots),
       image: 'saved',
     },
     {

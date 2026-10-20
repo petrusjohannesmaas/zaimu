@@ -9,6 +9,7 @@ function summary(overrides: Partial<MonthSummary> = {}): MonthSummary {
     spentCents: 12_500,
     receivedCents: 0,
     savedCents: 2_000,
+    burnedCents: 0,
     wantCents: 5_000,
     surpriseCents: 2_500,
     previousSpentCents: 10_000,
@@ -88,6 +89,17 @@ describe('carouselSlides', () => {
     expect(carouselSlides(summary({ changePercent: -12 }))[6].headline).toBe('-12%');
     expect(carouselSlides(summary({ changePercent: 0 }))[6].headline).toBe('No change');
     expect(carouselSlides(summary({ changePercent: null }))[6].headline).toBe('First month');
+  });
+
+  it('adds the pots and any burn to the Saved slide', () => {
+    const slides = carouselSlides(summary({ burnedCents: 70_000 }), { generalCents: 60_000, wishFundCents: 40_000 });
+    expect(slides[0].body).toContain('incl. R700.00 from savings');
+    expect(slides[2].body).toBe('Savings R600.00 · Wish fund R400.00. Burned R700.00 this month.');
+  });
+
+  it('starts the wish fund when both pots are empty', () => {
+    const slides = carouselSlides(summary(), { generalCents: 0, wishFundCents: 0 });
+    expect(slides[2].body).toBe('Every rand counts. Your first saving starts your wish fund.');
   });
 
   it('says there is no spending when the month holds only income', () => {

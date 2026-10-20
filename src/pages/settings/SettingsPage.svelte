@@ -1,10 +1,12 @@
 <script lang="ts">
   import Appearance from './Appearance.svelte';
   import Categories from './Categories.svelte';
+  import Savings from './Savings.svelte';
 
   const sections = [
     { id: 'appearance', name: 'Appearance' },
     { id: 'categories', name: 'Categories' },
+    { id: 'savings', name: 'Savings' },
   ] as const;
   let section = $state<(typeof sections)[number]['id']>('appearance');
 </script>
@@ -30,6 +32,8 @@
       <Appearance />
     {:else if section === 'categories'}
       <Categories />
+    {:else if section === 'savings'}
+      <Savings />
     {/if}
   </div>
 </section>

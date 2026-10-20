@@ -22,7 +22,8 @@
   let {
     open = $bindable(false),
     entry = null,
-  }: { open?: boolean; entry?: Entry | null } = $props();
+    presetCategoryId = null,
+  }: { open?: boolean; entry?: Entry | null; presetCategoryId?: number | null } = $props();
 
   // A fresh form is mounted for each open, so its fields start from the entry
   // and no later render writes them again.
@@ -62,7 +63,7 @@
   onMount(async () => {
     categories = await api.listCategories();
     if (!open) return;
-    const category = pickCategory(kind, source ? source.categoryId : settings.lastCategoryId);
+    const category = pickCategory(kind, source ? source.categoryId : (presetCategoryId ?? settings.lastCategoryId));
     categoryId = category?.id ?? null;
     envelope = source ? source.envelope : defaultEnvelope(category);
     ready = true;
