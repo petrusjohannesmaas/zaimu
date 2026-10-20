@@ -15,6 +15,7 @@ const categories: Category[] = [
     position: 1,
     archived: false,
     isTithing: false,
+    entryCount: 0,
   },
   {
     id: 6,
@@ -25,6 +26,7 @@ const categories: Category[] = [
     position: 6,
     archived: false,
     isTithing: false,
+    entryCount: 0,
   },
   {
     id: 16,
@@ -35,6 +37,7 @@ const categories: Category[] = [
     position: 1,
     archived: false,
     isTithing: false,
+    entryCount: 0,
   },
   {
     id: 17,
@@ -45,6 +48,7 @@ const categories: Category[] = [
     position: 2,
     archived: true,
     isTithing: false,
+    entryCount: 0,
   },
 ];
 

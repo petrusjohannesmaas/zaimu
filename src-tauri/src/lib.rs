@@ -35,6 +35,11 @@ pub fn run() {
             commands::update_entry,
             commands::delete_entry,
             commands::list_categories,
+            commands::add_category,
+            commands::update_category,
+            commands::reorder_categories,
+            commands::archive_category,
+            commands::delete_category,
             #[cfg(feature = "wdio")]
             commands::e2e_set_today,
             #[cfg(feature = "wdio")]

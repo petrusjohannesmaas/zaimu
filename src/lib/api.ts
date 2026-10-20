@@ -15,6 +15,14 @@ export type Category = {
   position: number;
   archived: boolean;
   isTithing: boolean;
+  entryCount: number;
+};
+
+export type CategoryInput = {
+  name: string;
+  kind: CategoryKind;
+  defaultEnvelope: Envelope | null;
+  icon: string;
 };
 
 export type Entry = {
@@ -44,4 +52,9 @@ export const api = {
   updateEntry: (id: number, input: EntryInput) => call<void>('update_entry', { id, input }),
   deleteEntry: (id: number) => call<void>('delete_entry', { id }),
   listCategories: () => call<Category[]>('list_categories'),
+  addCategory: (input: CategoryInput) => call<number>('add_category', { input }),
+  updateCategory: (id: number, input: CategoryInput) => call<void>('update_category', { id, input }),
+  reorderCategories: (kind: CategoryKind, ids: number[]) => call<void>('reorder_categories', { kind, ids }),
+  archiveCategory: (id: number, archived: boolean) => call<void>('archive_category', { id, archived }),
+  deleteCategory: (id: number) => call<void>('delete_category', { id }),
 };

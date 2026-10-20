@@ -1,7 +1,7 @@
 //! Thin `#[tauri::command]` wrappers. The rules live in the modules they call,
 //! so `cargo test` covers them without a window.
 
-use crate::categories::{self, Category};
+use crate::categories::{self, Category, CategoryInput};
 use crate::clock::Clock;
 use crate::db::Database;
 use crate::entries::{self, Entry, EntryInput};
@@ -47,6 +47,36 @@ pub async fn delete_entry(id: i64, database: State<'_, Database>) -> Result<(), 
 #[tauri::command]
 pub async fn list_categories(database: State<'_, Database>) -> Result<Vec<Category>, AppError> {
     database.with(|connection| categories::list_categories(connection))
+}
+
+/// Adds a category and returns its id.
+#[tauri::command]
+pub async fn add_category(input: CategoryInput, database: State<'_, Database>) -> Result<i64, AppError> {
+    database.with(|connection| categories::add_category(connection, &input))
+}
+
+/// Changes a category's name, icon and default envelope.
+#[tauri::command]
+pub async fn update_category(id: i64, input: CategoryInput, database: State<'_, Database>) -> Result<(), AppError> {
+    database.with(|connection| categories::update_category(connection, id, &input))
+}
+
+/// Puts one kind's categories in the given order.
+#[tauri::command]
+pub async fn reorder_categories(kind: String, ids: Vec<i64>, database: State<'_, Database>) -> Result<(), AppError> {
+    database.with(|connection| categories::reorder_categories(connection, &kind, &ids))
+}
+
+/// Archives or brings back a category.
+#[tauri::command]
+pub async fn archive_category(id: i64, archived: bool, database: State<'_, Database>) -> Result<(), AppError> {
+    database.with(|connection| categories::set_archived(connection, id, archived))
+}
+
+/// Deletes a category that no entry uses.
+#[tauri::command]
+pub async fn delete_category(id: i64, database: State<'_, Database>) -> Result<(), AppError> {
+    database.with(|connection| categories::delete_category(connection, id))
 }
 
 /// Moves today's date, or with no date goes back to the real one. Only a
