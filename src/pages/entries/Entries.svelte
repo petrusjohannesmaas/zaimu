@@ -44,8 +44,9 @@
     if (categories.length === 0) {
       try {
         categories = await api.listCategories();
-      } catch {
+      } catch (value) {
         categories = [];
+        error = error || messageOf(value);
       }
     }
   }
