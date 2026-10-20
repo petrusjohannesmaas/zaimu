@@ -59,4 +59,19 @@ describe('StreakCalendar', () => {
     await waitFor(() => expect(unmarked).toEqual(['2026-10-17']));
     await waitFor(() => expect(screen.getByTestId('streak-day-2026-10-17').getAttribute('data-quiet')).toBe('false'));
   });
+
+  it('fills a quiet day like an entry day and adds a mark to tell it apart', async () => {
+    mockIPC((command) => {
+      if (command === 'streak_summary') return summary(['2026-10-17']);
+      return undefined;
+    });
+    render(StreakCalendar, { open: true, month: '2026-10', todayDay: '2026-10-20' });
+
+    const entry = await screen.findByTestId('streak-day-2026-10-19');
+    const quiet = screen.getByTestId('streak-day-2026-10-17');
+    expect(entry.className).toContain('bg-[var(--accent-bg)]');
+    expect(quiet.className).toContain('bg-[var(--accent-bg)]');
+    expect(quiet.querySelector('[data-testid="streak-quiet-mark"]')).not.toBeNull();
+    expect(entry.querySelector('[data-testid="streak-quiet-mark"]')).toBeNull();
+  });
 });

@@ -1,7 +1,7 @@
 // The month grid for the streak calendar: Monday-first weeks, with empty
 // cells before the first day and after the last.
 
-import { parseDay, toDay } from './dates';
+import { mondayOf, parseDay, toDay } from './dates';
 
 export type StreakDay = {
   date: string;
@@ -27,7 +27,8 @@ export function monthGrid(
   const counted = new Set(days);
   const quiet = new Set(quietDays);
 
-  const cells: (StreakDay | null)[] = Array.from({ length: (start.getUTCDay() + 6) % 7 }, () => null);
+  const blanks = Math.round((start.getTime() - parseDay(mondayOf(`${month}-01`)).getTime()) / 86_400_000);
+  const cells: (StreakDay | null)[] = Array.from({ length: blanks }, () => null);
   for (let day = 1; day <= dayCount; day += 1) {
     const date = toDay(new Date(Date.UTC(year, monthIndex, day)));
     cells.push({

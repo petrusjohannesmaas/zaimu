@@ -101,7 +101,7 @@
                 type="button"
                 class="relative grid aspect-square place-items-center rounded-lg text-sm transition-colors {day.future
                   ? 'text-muted-foreground/40'
-                  : day.counted && !day.quiet
+                  : day.counted
                     ? 'bg-[var(--accent-bg)] font-medium text-white'
                     : 'hover:bg-muted'} {day.today ? 'ring-2 ring-[var(--accent-bg)] ring-offset-1 ring-offset-background' : ''}"
                 data-testid="streak-day-{day.date}"
@@ -116,7 +116,11 @@
               >
                 {day.day}
                 {#if day.quiet}
-                  <span class="absolute bottom-1 size-1 rounded-full bg-[var(--accent-bg)]" aria-hidden="true"></span>
+                  <span
+                    class="absolute bottom-1 size-1 rounded-full bg-white"
+                    data-testid="streak-quiet-mark"
+                    aria-hidden="true"
+                  ></span>
                 {/if}
               </button>
             {:else}
@@ -127,7 +131,7 @@
       </div>
 
       <p class="text-xs text-muted-foreground">
-        Click today or a past day to mark it "Nothing spent". A filled day has an entry.
+        Click today or a past day to mark it "Nothing spent". A filled day is logged. A dot marks a day with nothing spent.
       </p>
 
       {#if error}
