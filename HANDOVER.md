@@ -2,8 +2,8 @@
 
 20 October 2026. Branch `1-tauri-rebuild`, from `main`.
 
-The rebuild is in progress. Seven of the fifteen sub-issues are finished and
-sit in Review (#2 to #8). Finished sub-issues stay open in Review until
+The rebuild is in progress. Eight of the fifteen sub-issues are finished and
+sit in Review (#2 to #9). Finished sub-issues stay open in Review until
 `/archive`; they are not closed or marked Done. The parent issue #1 stays In
 Progress while sub-issues remain, and moves to Review when all fifteen are
 finished.
@@ -129,18 +129,41 @@ Commit `a119e87`.
   "R... to reach 10%" or "Target reached".
 - Tests: 7 Rust tests, 4 Vitest tests for the block, and 4 BDD scenarios.
 
+### Savings pots, burns and rebalancing (#9)
+
+Commit `13daf9c`.
+
+- `savings.rs` holds `WISH_SHARE` (40 percent), the pot sums from the stored
+  columns, the allocation waterfall, burns and rebalances. A saving stores
+  `to_wish_fund_cents`; a burn stores `from_general_cents` and
+  `from_wish_fund_cents`, taking general savings first. A rebalance writes one
+  `transfers` row.
+- Editing or deleting a saving that would take a pot below zero is refused.
+  A burn cannot be edited; delete it and log it again.
+- `Settings, Savings` shows both pots, the burn overlay with a message from
+  `content/burn-messages.ts`, and the rebalance preview. The overlay stays
+  open after a burn so it can name any wish that lost progress.
+- At zero the Burn and Rebalance buttons are disabled, and Burn offers a
+  Surprise entry through `EntryForm`'s `presetCategoryId`.
+- Burn entries and any entry paid from savings show a flame in the Entries
+  list and the Overview's recent list.
+- `e2e_add_wish` is a wdio-only command for scenarios that need a wish before
+  the wishlist screen exists.
+- Tests: 8 Rust savings tests, 4 new entry tests, 5 Vitest settings tests, and
+  8 BDD scenarios.
+
 ## Tests at this point
 
-- `cargo test --manifest-path src-tauri/Cargo.toml`: 61 passed.
-- `npm test`: 54 passed in 12 files.
-- `npm run test:e2e`: all 7 feature files pass, 263 Cucumber steps in total
+- `cargo test --manifest-path src-tauri/Cargo.toml`: 74 passed.
+- `npm test`: 61 passed in 14 files.
+- `npm run test:e2e`: all 8 feature files pass, 331 Cucumber steps in total
   (app-window 6, appearance 38, categories 45, entries 80, overview 45,
-  shell 25, tithing 24).
+  savings 68, shell 25, tithing 24).
 
 ## Next
 
-Take the sub-issues in order: #9 savings, #10 wishlist, #11 images, #12 wish
-funding, #13 streak, #14 reflection, #15 profile, #16 CSV export.
+Take the sub-issues in order: #10 wishlist, #11 images, #12 wish funding, #13
+streak, #14 reflection, #15 profile, #16 CSV export.
 
 Each one follows the same loop: write the Gherkin scenarios for UI work, write
 the unit tests and watch them fail, write the smallest code that passes, run
