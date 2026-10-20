@@ -10,6 +10,7 @@ use crate::images::{self, Crop, PreparedImage, WishImage};
 use crate::overview::{self, MonthSummary};
 use crate::paths::Paths;
 use crate::savings::{self, BurnInput, BurnResult, Pots, RebalancePreview, RebalanceResult, WishRef};
+use crate::streak::{self, StreakSummary};
 use crate::tithing::{self, TithingSummary};
 use crate::wishes::{self, BoughtWish, BuyInput, BuyResult, Wish, WishInput};
 #[cfg(feature = "wdio")]
@@ -59,6 +60,32 @@ pub async fn month_summary(month: String, database: State<'_, Database>) -> Resu
 #[tauri::command]
 pub async fn tithing_summary(database: State<'_, Database>) -> Result<Option<TithingSummary>, AppError> {
     database.with(|connection| tithing::tithing_summary(connection))
+}
+
+/// The streak, its longest run and the counted days of one month.
+#[tauri::command]
+pub async fn streak_summary(
+    month: String,
+    database: State<'_, Database>,
+    clock: State<'_, Clock>,
+) -> Result<StreakSummary, AppError> {
+    database.with(|connection| streak::summary(connection, clock.today(), &month))
+}
+
+/// Marks a day as nothing spent.
+#[tauri::command]
+pub async fn mark_quiet_day(
+    date: String,
+    database: State<'_, Database>,
+    clock: State<'_, Clock>,
+) -> Result<(), AppError> {
+    database.with(|connection| streak::mark_quiet_day(connection, &date, clock.today()))
+}
+
+/// Removes a "Nothing spent" mark from a day with no entry.
+#[tauri::command]
+pub async fn unmark_quiet_day(date: String, database: State<'_, Database>) -> Result<(), AppError> {
+    database.with(|connection| streak::unmark_quiet_day(connection, &date))
 }
 
 /// What the two savings pots hold.
@@ -310,8 +337,10 @@ pub async fn e2e_set_today(date: Option<String>, clock: State<'_, Clock>) -> Res
 pub async fn e2e_reset(
     database: State<'_, Database>,
     paths: State<'_, crate::paths::Paths>,
+    clock: State<'_, Clock>,
     app: tauri::AppHandle,
 ) -> Result<(), AppError> {
+    clock.set_today(None);
     database.with(|connection| crate::db::reset(connection))?;
     crate::images::clear(&paths.images_dir())?;
     let mut files = vec![

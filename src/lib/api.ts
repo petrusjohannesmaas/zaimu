@@ -99,6 +99,14 @@ export type MonthSummary = {
   topCategories: CategoryTotal[];
 };
 
+export type StreakSummary = {
+  month: string;
+  current: number;
+  longest: number;
+  days: string[];
+  quietDays: string[];
+};
+
 export type Pots = {
   generalCents: number;
   wishFundCents: number;
@@ -211,6 +219,9 @@ export const api = {
   deleteEntry: (id: number) => call<void>('delete_entry', { id }),
   monthSummary: (month: string) => call<MonthSummary>('month_summary', { month }),
   tithingSummary: () => call<TithingSummary | null>('tithing_summary'),
+  streakSummary: (month: string) => call<StreakSummary>('streak_summary', { month }),
+  markQuietDay: (date: string) => call<void>('mark_quiet_day', { date }),
+  unmarkQuietDay: (date: string) => call<void>('unmark_quiet_day', { date }),
   savingsSummary: () => call<Pots>('savings_summary'),
   addBurn: (input: BurnInput) => call<BurnResult>('add_burn', { input }),
   rebalancePreview: () => call<RebalancePreview>('rebalance_preview'),

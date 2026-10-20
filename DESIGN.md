@@ -127,6 +127,8 @@ Wish allocation is worked out on demand. Active wishes in `position` order take 
 
 A day counts if it has an entry or a `quiet_days` row. The streak is the run of counted days ending yesterday, plus today if today counts, so today never breaks it before midnight. The longest streak is worked out from the same days.
 
+The Overview header shows the current run beside a flame. Clicking it opens a Monday-first month grid: entry days are filled, quiet days carry a dot, future days are disabled, and a click on today or a past day without an entry toggles its "Nothing spent" mark. The calendar reads `streak_summary(month)` and a toggle reloads the month.
+
 ## Images
 
 Wish images and the profile photo come in by pasting, dropping a file, or the open dialog. The frontend sends the bytes, or the dropped file's path, to Rust. `images.rs` decodes PNG, JPEG or WebP and saves `images/<id>.jpg`, scaled so the long side is at most 1,600 px. The crop square is stored as fractions: `crop_x` and `crop_y` of the width and height, and `crop_size` of the shorter side, each between 0 and 1. `images/<id>-thumb.jpg` is cut from that square at 512 px. Re-cropping cuts a new thumbnail from the kept original. The frontend reads image bytes through a command and shows them as blob URLs, so the app needs no asset protocol.

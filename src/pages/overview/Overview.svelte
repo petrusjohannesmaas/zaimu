@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { ChevronLeft, ChevronRight, Plus } from '@lucide/svelte';
-  import { api, type Entry, type MonthSummary, type Pots, type TithingSummary, type Wish } from '$lib/api';
+  import { ChevronLeft, ChevronRight, Flame, Plus } from '@lucide/svelte';
+  import { api, type Entry, type MonthSummary, type Pots, type StreakSummary, type TithingSummary, type Wish } from '$lib/api';
   import { Button } from '$lib/components/ui/button';
   import { today } from '$lib/dates';
   import { addMonths, isCurrentMonth, monthName, monthOf } from '$lib/entries';
@@ -12,6 +12,7 @@
   import EnvelopeDonut from './EnvelopeDonut.svelte';
   import RecentEntries from './RecentEntries.svelte';
   import SpendingChart from './SpendingChart.svelte';
+  import StreakCalendar from './StreakCalendar.svelte';
   import TithingBlock from './TithingBlock.svelte';
 
   let { onnavigate, visit = 0 }: { onnavigate: (page: Page) => void; visit?: number } = $props();
@@ -19,12 +20,14 @@
   let month = $state(monthOf(today()));
   let summary = $state<MonthSummary | null>(null);
   let tithing = $state<TithingSummary | null>(null);
+  let streak = $state<StreakSummary | null>(null);
   let savings = $state<Pots>({ generalCents: 0, wishFundCents: 0 });
   let entries = $state<Entry[]>([]);
   let wishes = $state<Wish[]>([]);
   let topWishPhoto = $state<string | null>(null);
   let error = $state('');
   let formOpen = $state(false);
+  let streakOpen = $state(false);
   let loadToken = 0;
 
   const topWish = $derived(wishes[0] ?? null);
@@ -40,9 +43,10 @@
     const token = ++loadToken;
     error = '';
     try {
-      const [nextSummary, nextTithing, nextSavings, nextEntries, nextWishes] = await Promise.all([
+      const [nextSummary, nextTithing, nextStreak, nextSavings, nextEntries, nextWishes] = await Promise.all([
         api.monthSummary(forMonth),
         api.tithingSummary(),
+        api.streakSummary(forMonth),
         api.savingsSummary(),
         api.listEntries(forMonth),
         api.listWishes(),
@@ -50,6 +54,7 @@
       if (token !== loadToken) return;
       summary = nextSummary;
       tithing = nextTithing;
+      streak = nextStreak;
       savings = nextSavings;
       entries = nextEntries;
       wishes = nextWishes;
@@ -57,6 +62,7 @@
       if (token !== loadToken) return;
       summary = null;
       tithing = null;
+      streak = null;
       savings = { generalCents: 0, wishFundCents: 0 };
       entries = [];
       wishes = [];
@@ -123,9 +129,20 @@
       </div>
     </div>
 
-    <!-- The streak and the profile fill these areas in later sub-issues. -->
+    <!-- The profile fills its area in a later sub-issue. -->
     <div class="flex items-center gap-4">
-      <div class="flex items-center gap-2" data-testid="streak-slot" aria-hidden="true"></div>
+      <button
+        type="button"
+        class="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm hover:bg-muted"
+        data-testid="overview-streak"
+        aria-label="Streak: {streak?.current ?? 0} {streak?.current === 1 ? 'day' : 'days'}"
+        onclick={() => (streakOpen = true)}
+      >
+        <Flame
+          class="size-5 {streak && streak.current > 0 ? 'fill-current text-[var(--accent-text)]' : 'text-muted-foreground'}"
+        />
+        <span class="font-medium" data-testid="streak-count">{streak?.current ?? 0}</span>
+      </button>
       <Button data-testid="overview-add-entry" onclick={() => (formOpen = true)}>
         <Plus />
         Add entry
@@ -163,4 +180,8 @@
 
 {#if formOpen}
   <EntryForm bind:open={formOpen} />
+{/if}
+
+{#if streakOpen}
+  <StreakCalendar bind:open={streakOpen} month={month} onchange={() => load(month)} />
 {/if}

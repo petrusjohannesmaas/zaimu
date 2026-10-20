@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { mockIPC } from '@tauri-apps/api/mocks';
-import type { Entry, MonthSummary, Pots, TithingSummary } from '$lib/api';
+import type { Entry, MonthSummary, Pots, StreakSummary, TithingSummary } from '$lib/api';
 import Overview from './Overview.svelte';
 
 function summary(overrides: Partial<MonthSummary> = {}): MonthSummary {
@@ -49,6 +49,17 @@ function tithing(): TithingSummary {
   };
 }
 
+function streak(current = 3): StreakSummary {
+  const month = new Date().toISOString().slice(0, 7);
+  return {
+    month,
+    current,
+    longest: Math.max(current, 4),
+    days: [`${month}-18`, `${month}-19`, `${month}-20`],
+    quietDays: [],
+  };
+}
+
 function entry(id: number, note: string): Entry {
   return {
     id,
@@ -74,6 +85,7 @@ function backend(
   mockIPC((command) => {
     if (command === 'month_summary') return monthSummary;
     if (command === 'tithing_summary') return tithingSummary;
+    if (command === 'streak_summary') return streak();
     if (command === 'savings_summary') return pots;
     if (command === 'list_entries') return entries;
     if (command === 'list_wishes') return [];
@@ -133,6 +145,7 @@ describe('Overview', () => {
     mockIPC((command) => {
       if (command === 'month_summary') return current;
       if (command === 'tithing_summary') return null;
+      if (command === 'streak_summary') return streak(0);
       if (command === 'savings_summary') return { generalCents: 0, wishFundCents: 0 };
       if (command === 'list_entries') return [];
       if (command === 'list_wishes') return [];
@@ -155,5 +168,16 @@ describe('Overview', () => {
 
     await fireEvent.click(screen.getByTestId('overview-previous-month'));
     await waitFor(() => expect(screen.getByTestId('overview-next-month').hasAttribute('disabled')).toBe(false));
+  });
+
+  it('shows the streak count and opens its calendar', async () => {
+    backend(summary(), []);
+    render(Overview, { onnavigate: () => {} });
+
+    await waitFor(() => expect(screen.getByTestId('streak-count').textContent).toBe('3'));
+    await fireEvent.click(screen.getByTestId('overview-streak'));
+
+    await screen.findByTestId('streak-dialog');
+    expect(screen.getByTestId('streak-longest').textContent).toContain('Longest streak: 4 days');
   });
 });

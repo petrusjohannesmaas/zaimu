@@ -8,6 +8,7 @@ pub mod images;
 pub mod overview;
 pub mod paths;
 pub mod savings;
+pub mod streak;
 pub mod tithing;
 pub mod wishes;
 
@@ -42,6 +43,9 @@ pub fn run() {
             commands::delete_entry,
             commands::month_summary,
             commands::tithing_summary,
+            commands::streak_summary,
+            commands::mark_quiet_day,
+            commands::unmark_quiet_day,
             commands::savings_summary,
             commands::add_burn,
             commands::rebalance_preview,
