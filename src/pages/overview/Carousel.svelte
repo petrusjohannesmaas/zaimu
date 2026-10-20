@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ChevronLeft, ChevronRight } from '@lucide/svelte';
+  import { CAROUSEL_INTERVAL_MS } from '$lib/carousel';
   import type { CarouselSlide, SlideImage } from '$lib/overview';
   import slideInsight from '../../assets/illustrations/slide-insight.webp';
   import slideSaved from '../../assets/illustrations/slide-saved.webp';
@@ -16,8 +17,6 @@
     surprises: slideSurprises,
     insight: slideInsight,
   };
-
-  const INTERVAL_MS = 6000;
 
   let index = $state(0);
   let paused = $state(false);
@@ -39,7 +38,7 @@
     if (count <= 1 || paused || reducedMotion) return;
     const timer = setInterval(() => {
       index = (index + 1) % count;
-    }, INTERVAL_MS);
+    }, CAROUSEL_INTERVAL_MS);
     return () => clearInterval(timer);
   });
 
@@ -56,6 +55,7 @@
     aria-label="Month at a glance"
     data-testid="carousel"
     data-slide={current.id}
+    data-paused={paused}
     onmouseenter={() => (paused = true)}
     onmouseleave={() => (paused = false)}
   >

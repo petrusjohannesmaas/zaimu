@@ -1,4 +1,5 @@
 import { Given, Then, When } from '@wdio/cucumber-framework';
+import { CAROUSEL_INTERVAL_MS } from '../../src/lib/carousel';
 import { backend, settle } from './helpers';
 
 const FULL_MONTHS = [
@@ -186,11 +187,14 @@ When('I hover over the carousel', async () => {
   await browser.execute(() => {
     document.querySelector('[data-testid="carousel"]')?.dispatchEvent(new MouseEvent('mouseenter'));
   });
-  await browser.pause(200);
+  await browser.waitUntil(
+    async () => (await $('[data-testid="carousel"]').getAttribute('data-paused')) === 'true',
+    { timeoutMsg: 'the carousel never reported paused' },
+  );
 });
 
 Then('the carousel stays on the same slide', async () => {
-  await browser.pause(7_000);
+  await browser.pause(CAROUSEL_INTERVAL_MS + 1_000);
   expect(await $('[data-testid="carousel"]').getAttribute('data-slide')).toBe(pausedSlide);
 });
 

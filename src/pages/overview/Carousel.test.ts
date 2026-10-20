@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
+import { CAROUSEL_INTERVAL_MS } from '$lib/carousel';
 import type { CarouselSlide } from '$lib/overview';
 import Carousel from './Carousel.svelte';
 
@@ -32,6 +33,20 @@ afterEach(() => {
 });
 
 describe('Carousel', () => {
+  it('exposes whether it is paused', async () => {
+    render(Carousel, { slides });
+    const carousel = screen.getByTestId('carousel');
+    expect(carousel.getAttribute('data-paused')).toBe('false');
+    await fireEvent.mouseEnter(carousel);
+    expect(carousel.getAttribute('data-paused')).toBe('true');
+    await fireEvent.mouseLeave(carousel);
+    expect(carousel.getAttribute('data-paused')).toBe('false');
+  });
+
+  it('advances at the exported interval', () => {
+    expect(CAROUSEL_INTERVAL_MS).toBe(6000);
+  });
+
   it('advances every six seconds', async () => {
     vi.useFakeTimers();
     render(Carousel, { slides });
