@@ -1,0 +1,25 @@
+Images for Zaimu
+
+Put them in src/assets/illustrations/ (app-icon.png goes in the project root). Until a file exists, the app shows a placeholder with the same name.
+
+Carousel and overlay images, transparent WebP, 640 x 480:
+- slide-spent.webp: the Spent slide.
+- slide-wants.webp: the Wants slide.
+- slide-saved.webp: the Saved slide.
+- slide-surprises.webp: the Surprises slide.
+- slide-insight.webp: all three observation slides and the slide for a month with no entries.
+- burn-savings.webp: the full-screen overlay shown when you burn savings. It should feel consoling, not alarming.
+
+App icon, PNG, 1024 x 1024:
+- app-icon.png: the sidebar logo and the launcher icon. Run "npm run tauri icon app-icon.png" to make the other sizes.
+
+The Top wish slide and the "Go buy it" overlay use the wish's own photo, so they need no file.
+
+Colours
+The images sit on a card in your accent colour, darkened about 20%, and you can switch between nine accents (blue, teal, green, yellow, orange, red, pink, purple, slate). So that one image works on all of them:
+- Draw mainly in white, with warm cream (#FFF4E0) as the second colour.
+- Shade with black at about 20% opacity.
+- No saturated colours and no dark outlines.
+
+Transparency
+Most image generators cannot make a transparent background. Generate on a flat mid-grey and remove the background afterwards, then export as WebP with transparency.
