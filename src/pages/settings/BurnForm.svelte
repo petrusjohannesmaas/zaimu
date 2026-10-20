@@ -27,6 +27,8 @@
   let saving = $state(false);
   // True once the burn is stored but the last-used category was not saved.
   let stored = $state(false);
+  // The parent removes this form when it hears about the burn, so it hears only as the form closes.
+  let storedResult: BurnResult | null = null;
   let ready = $state(false);
 
   const options = $derived(categoriesFor(categories, 'spent'));
@@ -74,8 +76,15 @@
     return String(value);
   }
 
+  function finish() {
+    const result = storedResult;
+    storedResult = null;
+    if (result) onsaved(result);
+  }
+
   async function save() {
     if (stored) {
+      finish();
       open = false;
       return;
     }
@@ -101,13 +110,14 @@
       saving = false;
       return;
     }
-    onsaved(result);
+    storedResult = result;
     try {
       await settings.setLastCategoryId(input.categoryId);
+      finish();
       open = false;
     } catch (value) {
       stored = true;
-      error = `The burn was saved, but the last-used category could not be remembered. ${messageOf(value)} Press Save to close.`;
+      error = `The burn was saved, but the last-used category could not be remembered. ${messageOf(value)} Press Close to close.`;
     } finally {
       saving = false;
     }
@@ -119,7 +129,7 @@
   }
 </script>
 
-<Dialog.Root bind:open>
+<Dialog.Root bind:open onOpenChange={(value) => !value && finish()}>
   <Dialog.Content class="sm:max-w-md" data-testid="burn-form">
     <Dialog.Header>
       <Dialog.Title>Log what it paid for</Dialog.Title>
@@ -137,13 +147,14 @@
             inputmode="decimal"
             placeholder="R0.00"
             autocomplete="off"
+            disabled={stored}
           />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div class="space-y-1.5">
             <Label for="burn-date">Date</Label>
-            <Input id="burn-date" data-testid="burn-date" type="date" bind:value={date} />
+            <Input id="burn-date" data-testid="burn-date" type="date" bind:value={date} disabled={stored} />
           </div>
           <div class="space-y-1.5">
             <Label for="burn-category">Category</Label>
@@ -153,6 +164,7 @@
               class="border-input h-8 w-full min-w-0 rounded-lg border bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               bind:value={categoryId}
               onchange={chooseCategory}
+              disabled={stored}
             >
               {#each options as category (category.id)}
                 <option value={category.id}>{category.name}</option>
@@ -168,6 +180,7 @@
             data-testid="burn-envelope"
             class="border-input h-8 w-full min-w-0 rounded-lg border bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             bind:value={envelope}
+            disabled={stored}
           >
             {#each SPENDING_ENVELOPES as item (item.id)}
               <option value={item.id}>{item.name}</option>
@@ -180,7 +193,7 @@
             <Label for="burn-note">Note</Label>
             <span class="text-xs text-muted-foreground">{note.length}/{MAX_NOTE_LENGTH}</span>
           </div>
-          <Textarea id="burn-note" data-testid="burn-note" bind:value={note} maxlength={MAX_NOTE_LENGTH} rows={3} />
+          <Textarea id="burn-note" data-testid="burn-note" bind:value={note} maxlength={MAX_NOTE_LENGTH} rows={3} disabled={stored} />
         </div>
 
         <p class="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground" data-testid="burn-preview">
@@ -192,8 +205,8 @@
         {/if}
 
         <Dialog.Footer>
-          <Button type="button" variant="outline" data-testid="burn-cancel" onclick={() => (open = false)}>Cancel</Button>
-          <Button type="submit" data-testid="burn-save" disabled={saving}>Save the burn</Button>
+          <Button type="button" variant="outline" data-testid="burn-cancel" onclick={() => (open = false)} disabled={stored}>Cancel</Button>
+          <Button type="submit" data-testid="burn-save" disabled={saving}>{stored ? 'Close' : 'Save the burn'}</Button>
         </Dialog.Footer>
       {:else}
         <p class="py-6 text-center text-sm text-muted-foreground">Loading…</p>

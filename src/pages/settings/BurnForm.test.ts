@@ -86,22 +86,30 @@ describe('BurnForm', () => {
     await waitFor(() => expect(select.value).toBe('surprise'));
   });
 
-  it('says the last-used category was not remembered when saving the setting fails', async () => {
+  it('keeps the form open with its message after a failed settings save, then closes on the next press', async () => {
     const { calls, store } = backend();
     store.failing.save = true;
-    const onsaved = vi.fn();
-    render(BurnForm, { open: true, pots, onsaved });
+    // Savings removes the form as soon as it hears about the burn.
+    const onsaved = vi.fn(() => view.unmount());
+    const view = render(BurnForm, { open: true, pots, onsaved });
 
-    await fireEvent.input(await screen.findByTestId('burn-amount'), { target: { value: '500' } });
+    const amount = await screen.findByTestId('burn-amount');
+    await fireEvent.input(amount, { target: { value: '500' } });
     await fireEvent.click(screen.getByTestId('burn-save'));
 
     const message = (await screen.findByTestId('burn-error')).textContent ?? '';
     expect(message).toContain('The burn was saved');
     expect(message).toContain('last-used category');
     expect(message).toContain('The disk is full');
-    expect(onsaved).toHaveBeenCalledTimes(1);
+    expect(message).toContain('Press Close to close');
+    expect(onsaved).not.toHaveBeenCalled();
+    expect((amount as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByTestId('burn-note') as HTMLTextAreaElement).disabled).toBe(true);
+    expect(screen.getByTestId('burn-save').textContent).toContain('Close');
 
     await fireEvent.click(screen.getByTestId('burn-save'));
     expect(calls.filter((call) => call.command === 'add_burn')).toHaveLength(1);
+    expect(onsaved).toHaveBeenCalledTimes(1);
+    expect(onsaved.mock.calls[0][0].lostWishes[0].title).toBe('Bicycle');
   });
 });

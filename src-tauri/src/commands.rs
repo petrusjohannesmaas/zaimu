@@ -384,8 +384,8 @@ pub async fn e2e_reset(
     clock.set_today(None);
     database.with(|connection| crate::db::reset(connection))?;
     crate::images::clear(&paths.images_dir())?;
-    // The store plugin keeps the settings in memory and writes them back, so
-    // deleting the file is not enough. Clear the store itself and save it.
+    // The store plugin holds the settings in memory. Clear them through the
+    // plugin and save, so no theme, accent or profile reaches the next scenario.
     {
         use tauri_plugin_store::StoreExt;
         let store = app

@@ -139,7 +139,7 @@
       open = false;
     } catch (value) {
       stored = true;
-      error = `The entry was saved, but the last-used category could not be remembered. ${messageOf(value)} Press Save to close.`;
+      error = `The entry was saved, but the last-used category could not be remembered. ${messageOf(value)} Press Close to close.`;
     } finally {
       saving = false;
     }
@@ -180,6 +180,7 @@
           variant={kind === 'spent' ? 'default' : 'outline'}
           aria-pressed={kind === 'spent'}
           data-testid="entry-kind-spent"
+          disabled={stored}
           onclick={() => chooseKind('spent')}
         >
           Spent
@@ -189,6 +190,7 @@
           variant={kind === 'received' ? 'default' : 'outline'}
           aria-pressed={kind === 'received'}
           data-testid="entry-kind-received"
+          disabled={stored}
           onclick={() => chooseKind('received')}
         >
           Received
@@ -205,13 +207,14 @@
           inputmode="decimal"
           placeholder="R0.00"
           autocomplete="off"
+          disabled={stored}
         />
       </div>
 
       <div class="grid grid-cols-2 gap-3">
         <div class="space-y-1.5">
           <Label for="entry-date">Date</Label>
-          <Input id="entry-date" data-testid="entry-date" type="date" bind:value={date} />
+          <Input id="entry-date" data-testid="entry-date" type="date" bind:value={date} disabled={stored} />
         </div>
         <div class="space-y-1.5">
           <Label for="entry-category">Category</Label>
@@ -221,6 +224,7 @@
             class="border-input bg-transparent h-8 w-full min-w-0 rounded-lg border px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             bind:value={categoryId}
             onchange={chooseCategory}
+            disabled={stored}
           >
             {#each options as category (category.id)}
               <option value={category.id}>{category.name}</option>
@@ -237,6 +241,7 @@
             data-testid="entry-envelope"
             class="border-input bg-transparent h-8 w-full min-w-0 rounded-lg border px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             bind:value={envelope}
+            disabled={stored}
           >
             {#each ENVELOPES as item (item.id)}
               <option value={item.id}>{item.name}</option>
@@ -250,7 +255,7 @@
           <Label for="entry-note">Note</Label>
           <span class="text-xs text-muted-foreground" data-testid="entry-note-counter">{note.length}/{MAX_NOTE_LENGTH}</span>
         </div>
-        <Textarea id="entry-note" data-testid="entry-note" bind:value={note} maxlength={MAX_NOTE_LENGTH} rows={3} />
+        <Textarea id="entry-note" data-testid="entry-note" bind:value={note} maxlength={MAX_NOTE_LENGTH} rows={3} disabled={stored} />
       </div>
 
       {#if error}
@@ -264,13 +269,14 @@
             variant="destructive"
             class="sm:mr-auto"
             data-testid="entry-delete"
+            disabled={stored}
             onclick={() => (confirming = true)}
           >
             Delete
           </Button>
         {/if}
-        <Button type="button" variant="outline" data-testid="entry-cancel" onclick={() => (open = false)}>Cancel</Button>
-        <Button type="submit" data-testid="entry-save" disabled={saving}>Save</Button>
+        <Button type="button" variant="outline" data-testid="entry-cancel" disabled={stored} onclick={() => (open = false)}>Cancel</Button>
+        <Button type="submit" data-testid="entry-save" disabled={saving}>{stored ? 'Close' : 'Save'}</Button>
       </Dialog.Footer>
       {:else}
         <p class="py-6 text-center text-sm text-muted-foreground">Loading…</p>
