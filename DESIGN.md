@@ -124,7 +124,7 @@ Wish allocation is worked out on demand. Active wishes in `position` order take 
 - `put_back` deletes the bought entry, so its fund returns, and makes the wish active again at the end of the list. It is refused while three wishes are active.
 - `give_away` marks the wish given away and leaves its entry, so the entry keeps its star and the wish's title.
 - An entry with a `wish_id` shows a star in the Entries list and the Overview's recent list, wherever it came from. A burn shows a flame. A wish purchase shows the star only.
-- A bought wish's entry cannot be edited or deleted from Entries. The refusal points to Put back on the Wishlist, which keeps the wish and its entry together.
+- A bought wish's entry cannot be edited or deleted from Entries. The refusal points to Put back on the Wishlist, which keeps the wish and its entry together. The entry of a wish that was given away cannot be changed at all, because it records a past spend from the wish fund, and the refusal says so.
 - The carousel's last slide is the Top wish when a wish exists: wish 1's thumbnail across the left 60%, its title, price, progress bar and days on the list.
 
 ## Streak
@@ -151,7 +151,7 @@ The profile picture goes through `images.rs` under the reserved image id zero, s
 
 Wish images and the profile photo come in by pasting, dropping a file, or the open dialog. The frontend sends the bytes, or the dropped file's path, to Rust. `images.rs` decodes PNG, JPEG or WebP and saves `images/<id>.jpg`, scaled so the long side is at most 1,600 px. The crop square is stored as fractions: `crop_x` and `crop_y` of the width and height, and `crop_size` of the shorter side, each between 0 and 1. `images/<id>-thumb.jpg` is cut from that square at 512 px. Re-cropping cuts a new thumbnail from the kept original. Rust refuses a crop smaller than 10% of the shorter side, the same limit `MIN_CROP_SHARE` gives the cropper. The frontend reads image bytes through a command and shows them as `data:` URLs, so the app needs no asset protocol.
 
-The paste handler uses an image file from `clipboardData` when the event carries one. WebKitGTK does not always put the image there, so otherwise it reads the clipboard through `tauri-plugin-clipboard-manager`'s `read_image`. Drops use Tauri's drag-and-drop window event, which gives file paths. Deleting a wish deletes its two files. An e2e build's `platform.ts` returns the path a scenario puts on `window.__zaimuImagePath` instead of opening the dialog.
+The paste handler uses an image file from `clipboardData` when the event carries one. WebKitGTK does not always put the image there, so otherwise it calls the Rust command `read_clipboard_image`, which reads the clipboard through `tauri-plugin-clipboard-manager`'s `read_image`. Drops use Tauri's drag-and-drop window event, which gives file paths. Deleting a wish deletes its two files. An e2e build's `platform.ts` returns the path a scenario puts on `window.__zaimuImagePath` instead of opening the dialog.
 
 The crop tool works in display pixels and stores the fractions. It drags and zooms only inside the image; Rust checks the crop again and refuses one outside the original.
 
