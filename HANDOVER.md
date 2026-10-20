@@ -2,10 +2,11 @@
 
 20 October 2026. Branch `1-tauri-rebuild`, from `main`.
 
-The rebuild is in progress. Six of the fifteen sub-issues are finished and sit
-in Review (#2 to #7). Finished sub-issues stay open in Review until `/archive`;
-they are not closed or marked Done. The parent issue #1 stays In Progress while
-sub-issues remain, and moves to Review when all fifteen are finished.
+The rebuild is in progress. Seven of the fifteen sub-issues are finished and
+sit in Review (#2 to #8). Finished sub-issues stay open in Review until
+`/archive`; they are not closed or marked Done. The parent issue #1 stays In
+Progress while sub-issues remain, and moves to Review when all fifteen are
+finished.
 
 ## Finished, in Review
 
@@ -113,19 +114,33 @@ Commits `716ee56` and `0616cc3`.
   is already open reloads the month. The e2e feature seeds entries through the
   backend, which bypasses the store counter the page watches.
 
+### Tithing block (#8)
+
+Commit `a119e87`.
+
+- `src-tauri/src/tithing.rs` sums all income and every entry in the category
+  flagged `is_tithing`, over every month. It returns the share in tenths of a
+  percent, what is left to reach 10%, and whether the target is reached. An
+  archived or missing category returns `null`, which hides the block.
+- `src-tauri/src/savings.rs` holds `TITHING_TARGET = 0.10` and will hold the
+  savings rules.
+- `TithingBlock.svelte` sits beside the donut, shows the category's current
+  name and a Church icon, a bar where the 10% marker is halfway, and
+  "R... to reach 10%" or "Target reached".
+- Tests: 7 Rust tests, 4 Vitest tests for the block, and 4 BDD scenarios.
+
 ## Tests at this point
 
-- `cargo test --manifest-path src-tauri/Cargo.toml`: 54 passed.
-- `npm test`: 49 passed in 11 files.
-- `npm run test:e2e`: all 6 feature files pass, 239 Cucumber steps in total
+- `cargo test --manifest-path src-tauri/Cargo.toml`: 61 passed.
+- `npm test`: 54 passed in 12 files.
+- `npm run test:e2e`: all 7 feature files pass, 263 Cucumber steps in total
   (app-window 6, appearance 38, categories 45, entries 80, overview 45,
-  shell 25).
+  shell 25, tithing 24).
 
 ## Next
 
-Take the sub-issues in order: #8 tithing, #9 savings, #10 wishlist, #11
-images, #12 wish funding, #13 streak, #14 reflection, #15 profile, #16 CSV
-export.
+Take the sub-issues in order: #9 savings, #10 wishlist, #11 images, #12 wish
+funding, #13 streak, #14 reflection, #15 profile, #16 CSV export.
 
 Each one follows the same loop: write the Gherkin scenarios for UI work, write
 the unit tests and watch them fail, write the smallest code that passes, run
