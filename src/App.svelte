@@ -51,8 +51,8 @@
 
 <div class="flex h-screen w-screen overflow-hidden bg-[var(--accent-bg)]" data-testid="app-shell">
   <Sidebar {page} onnavigate={navigate} />
-  <main class="relative z-10 -ml-6 flex min-w-0 flex-1 py-3 pr-3">
-    <div class="h-full w-full overflow-y-auto rounded-[28px] bg-background shadow-xl" data-testid="content-panel">
+  <main class="relative z-10 -ml-6 flex min-w-0 flex-1">
+    <div class="h-full w-full overflow-y-auto rounded-l-[28px] bg-background shadow-xl" data-testid="content-panel">
       {#if settings.loadError}
         <p class="m-4 text-sm text-destructive" role="alert" data-testid="settings-load-error">
           {settings.loadError}

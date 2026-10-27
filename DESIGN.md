@@ -58,12 +58,15 @@ scripts/install-desktop.sh npm run desktop:install
 
 - Identifier `com.petrusjohannesmaas.zaimu`, product name Zaimu, Cargo package and binary `zaimu`. Never change the identifier, because the data folder follows it.
 - One window labelled `main` with no title bar, as in Taskflow. It starts at 1366 × 768 and every screen fits 1366 × 768 without scrolling sideways. The window's minimum is 1024 × 640, so a status bar on a 768-pixel-high screen cannot push it off screen.
+- The content panel fills the window on the top, right and bottom edges. Only its two left corners are rounded, where it curves over the sidebar.
+- The sidebar has the logo at the top, the four pages centred between it and the footer, and two buttons at the bottom: About Zaimu and a light/dark theme toggle.
 - `app-icon.png` at the project root is the source for `npm run tauri icon` and for the sidebar logo.
 
 ## Theming
 
 - `src/themes/light.css` and `dark.css` set shadcn-svelte's colour variables on `:root[data-theme="<id>"]`. Dark's background is `#1e1e1e`. Light is shadcn's neutral light theme.
 - The theme setting is `system`, `light` or `dark`, default `system`. For `system`, the app follows `prefers-color-scheme` and switches when the system does. `data-theme` on `<html>` always holds the theme in use, `light` or `dark`.
+- The sidebar's theme button shows a sun in dark mode and a moon in light mode. It sets an explicit `light` or `dark` preference, so pressing it leaves `system` and the change survives a restart.
 - The accent is one of nine libadwaita colours (blue, teal, green, yellow, orange, red, pink, purple, slate), default blue. The settings code sets `--accent-bg` on `<html>`. The sidebar, primary buttons and focus rings use it.
 - The carousel card uses `--accent-card`, the accent darkened in OKLab, so white body text reaches 4.5:1 on all nine accents. A unit test checks this.
 - Envelope colours are fixed per envelope and appear only inside the content panel.
@@ -174,7 +177,7 @@ An e2e build's `today()` in `dates.ts` reads `window.__zaimuToday` when a scenar
 - `tauri-plugin-wdio` and `tauri-plugin-wdio-webdriver` are optional dependencies behind the `wdio` feature. The `wdio` capability is applied only through `tauri.wdio.json`, so a release binary carries none of it.
 - Every `@wdio/*` package stays on 9.x, because `@wdio/tauri-service` 1.x needs WebdriverIO 9.
 - `wdio.conf.ts` creates a temporary `ZAIMU_E2E_DIR` before the run and removes it afterwards. Each scenario starts with `e2e_reset`.
-- The owner tries changes in the installed release build: `npm run desktop:install`.
+- The owner tries changes in the installed release build: `npm run desktop:bundle` stages it in `~/bundles/zaimu/` on runner, then `desktop-pull zaimu` installs it on the laptop.
 
 ## Decisions
 

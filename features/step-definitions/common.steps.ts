@@ -1,5 +1,9 @@
 import { Given, Then, When } from '@wdio/cucumber-framework';
-import { backend, openPage, settle } from './helpers';
+import { backend, gone, openPage, settle } from './helpers';
+
+// The theme before the last "I flip the theme" step, so the next step can
+// check that it changed.
+let previousTheme = '';
 
 // Empties the database and removes the saved settings, so a scenario starts
 // like a first launch.
@@ -52,6 +56,124 @@ Then('the sidebar shows the logo and "Overview, Entries, Wishlist, Settings"', a
   expect(await $('aside img[alt="Zaimu"]').isExisting()).toBe(true);
   const names = await $$('aside nav button').map((button) => button.getAttribute('aria-label'));
   expect(names).toEqual(['Overview', 'Entries', 'Wishlist', 'Settings']);
+});
+
+Then('the sidebar shows About and a theme toggle below the pages', async () => {
+  const about = $('[data-testid="sidebar-about"]');
+  const theme = $('[data-testid="sidebar-theme"]');
+  expect(await about.isExisting()).toBe(true);
+  expect(await about.getAttribute('aria-label')).toBe('About Zaimu');
+  expect(await theme.isExisting()).toBe(true);
+  expect(await theme.getAttribute('aria-label')).toMatch(/^Switch to (light|dark) theme$/);
+
+  const footerIsBelow = await browser.execute(() => {
+    const footer = document.querySelector('[data-testid="sidebar-footer"]');
+    const pages = [...document.querySelectorAll('aside nav button')];
+    if (!footer || pages.length === 0) throw new Error('The sidebar is incomplete');
+    const lastPage = Math.max(...pages.map((button) => button.getBoundingClientRect().bottom));
+    return footer.getBoundingClientRect().top >= lastPage;
+  });
+  expect(footerIsBelow).toBe(true);
+});
+
+When('I open About', async () => {
+  await $('[data-testid="sidebar-about"]').click();
+  await $('[data-testid="about-dialog"]').waitForDisplayed({ timeout: 5_000 });
+});
+
+Then('the About dialog describes Zaimu and names its developer', async () => {
+  const text = await $('[data-testid="about-dialog"]').getText();
+  expect(text).toContain('Kakeibo');
+  expect(text).toContain('Petrus Maas');
+});
+
+When('I close About', async () => {
+  await $('[data-testid="about-close"]').click();
+});
+
+Then('the About dialog is closed', async () => {
+  await browser.waitUntil(() => gone('about-dialog'), {
+    timeout: 5_000,
+    timeoutMsg: 'The About dialog did not close',
+  });
+});
+
+When('I flip the theme', async () => {
+  previousTheme = await browser.execute(() => document.documentElement.dataset.theme ?? '');
+  await $('[data-testid="sidebar-theme"]').click();
+  await browser.waitUntil(
+    async () => (await browser.execute(() => document.documentElement.dataset.theme ?? '')) !== previousTheme,
+    { timeout: 5_000, timeoutMsg: 'The theme did not change' },
+  );
+  await browser.waitUntil(
+    async () => (await browser.execute(() => document.documentElement.dataset.settingsSaving)) !== 'true',
+    { timeout: 10_000, timeoutMsg: 'The theme change was still saving' },
+  );
+});
+
+Then('the app is in the other theme', async () => {
+  const current = await browser.execute(() => document.documentElement.dataset.theme ?? '');
+  expect(current).not.toBe(previousTheme);
+  expect(['light', 'dark']).toContain(current);
+  expect(await $('[data-testid="sidebar-theme"]').getAttribute('aria-label')).toBe(
+    current === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
+  );
+});
+
+Then('the logo and icons are the same distance from the sidebar\'s left edge and the content panel', async () => {
+  await settle();
+  const gaps = await browser.execute(() => {
+    const aside = document.querySelector('aside');
+    const panel = document.querySelector('[data-testid="content-panel"]');
+    if (!aside || !panel) throw new Error('The sidebar or the content panel is missing');
+
+    const left = aside.getBoundingClientRect().left;
+    // The panel curves over the sidebar, so its left edge is the sidebar's
+    // visible right edge.
+    const right = panel.getBoundingClientRect().left;
+    const items = [
+      aside.querySelector('img[alt="Zaimu"]'),
+      ...aside.querySelectorAll('nav button'),
+      ...aside.querySelectorAll('[data-testid="sidebar-footer"] button'),
+    ];
+
+    return items.map((item) => {
+      const box = item!.getBoundingClientRect();
+      return {
+        name: item!.getAttribute('alt') ?? item!.getAttribute('aria-label'),
+        left: box.left - left,
+        right: right - box.right,
+      };
+    });
+  });
+
+  for (const gap of gaps) {
+    if (Math.abs(gap.left - gap.right) > 1) {
+      throw new Error(`${gap.name} sits ${gap.left}px from the left edge and ${gap.right}px from the content panel`);
+    }
+  }
+});
+
+Then('the pages are centred between the logo and the bottom icons', async () => {
+  await settle();
+  const gaps = await browser.execute(() => {
+    const logo = document.querySelector('aside img[alt="Zaimu"]');
+    const nav = document.querySelector('aside nav');
+    const footer = document.querySelector('[data-testid="sidebar-footer"]');
+    if (!logo || !nav || !footer) throw new Error('The sidebar is incomplete');
+    const buttons = [...nav.querySelectorAll('button')];
+    if (buttons.length === 0) throw new Error('The sidebar has no page buttons');
+
+    const logoBox = logo.getBoundingClientRect();
+    const footerBox = footer.getBoundingClientRect();
+    const first = buttons[0].getBoundingClientRect();
+    const last = buttons[buttons.length - 1].getBoundingClientRect();
+    return { above: first.top - logoBox.bottom, below: footerBox.top - last.bottom };
+  });
+
+  if (Math.abs(gaps.above - gaps.below) > 1) {
+    throw new Error(`The pages sit ${gaps.above}px below the logo and ${gaps.below}px above the bottom icons`);
+  }
 });
 
 When('I set the window to 1366 by 768', async () => {
