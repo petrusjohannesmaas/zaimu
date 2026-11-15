@@ -41,12 +41,15 @@ export type ChartPoint = {
   previous: number | null;
 };
 
-/** The two cumulative series on one day axis, long enough for both months. */
-export function chartPoints(summary: MonthSummary): ChartPoint[] {
+/** The two cumulative series on one day axis, long enough for both months.
+ * This month's line stops at today, so days still to come do not draw as flat spending. */
+export function chartPoints(summary: MonthSummary, today: Date = new Date()): ChartPoint[] {
   const days = Math.max(summary.daily.length, summary.previousDaily.length);
+  const thisMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  const lastDay = summary.month < thisMonth ? days : summary.month === thisMonth ? today.getDate() : 0;
   return Array.from({ length: days }, (_, index) => ({
     day: index + 1,
-    current: summary.daily[index]?.cumulativeCents ?? null,
+    current: index < lastDay ? (summary.daily[index]?.cumulativeCents ?? null) : null,
     previous: summary.previousDaily[index]?.cumulativeCents ?? null,
   }));
 }
@@ -62,7 +65,7 @@ function wantShareSlide(summary: MonthSummary): CarouselSlide {
       id: 'want-share',
       title: 'Wants',
       headline: 'No spending',
-      body: 'Nothing spent this month yet.',
+      body: 'Nothing spent yet',
       image: 'insight',
     };
   }
@@ -70,7 +73,7 @@ function wantShareSlide(summary: MonthSummary): CarouselSlide {
     id: 'want-share',
     title: 'Wants',
     headline: `${summary.wantSharePercent}%`,
-    body: "of this month's spending went to Wants.",
+    body: 'of spending',
     image: 'insight',
   };
 }
@@ -81,7 +84,7 @@ function surpriseShareSlide(summary: MonthSummary): CarouselSlide {
       id: 'surprise-share',
       title: 'Surprises',
       headline: 'No spending',
-      body: 'Nothing spent this month yet.',
+      body: 'Nothing spent yet',
       image: 'insight',
     };
   }
@@ -89,9 +92,7 @@ function surpriseShareSlide(summary: MonthSummary): CarouselSlide {
     id: 'surprise-share',
     title: 'Surprises',
     headline: `${summary.surpriseSharePercent}%`,
-    body: summary.topSurpriseCategory
-      ? `of this month's spending. ${summary.topSurpriseCategory} was the top surprise.`
-      : "of this month's spending went to Surprises.",
+    body: summary.topSurpriseCategory ? `of spending, mostly ${summary.topSurpriseCategory}` : 'of spending',
     image: 'insight',
   };
 }
@@ -102,7 +103,7 @@ function changeSlide(summary: MonthSummary): CarouselSlide {
       id: 'change',
       title: 'Change',
       headline: 'First month',
-      body: 'Nothing spent last month to compare with.',
+      body: 'Nothing to compare',
       image: 'insight',
     };
   }
@@ -111,7 +112,7 @@ function changeSlide(summary: MonthSummary): CarouselSlide {
       id: 'change',
       title: 'Change',
       headline: 'No change',
-      body: 'Spent the same as last month.',
+      body: 'Same as last month',
       image: 'insight',
     };
   }
@@ -119,23 +120,23 @@ function changeSlide(summary: MonthSummary): CarouselSlide {
     id: 'change',
     title: 'Change',
     headline: `${summary.changePercent > 0 ? '+' : ''}${summary.changePercent}%`,
-    body: summary.changePercent > 0 ? 'more than last month.' : 'less than last month.',
+    body: summary.changePercent > 0 ? 'more than last month' : 'less than last month',
     image: 'insight',
   };
 }
 
 function spentBody(summary: MonthSummary): string {
   return summary.fromSavingsCents > 0
-    ? `This month, incl. ${formatMoney(summary.fromSavingsCents)} from savings.`
-    : 'This month.';
+    ? `Incl. ${formatMoney(summary.fromSavingsCents)} from savings`
+    : 'This month';
 }
 
 function savedBody(summary: MonthSummary, pots: Pots): string {
   const empty = pots.generalCents === 0 && pots.wishFundCents === 0;
   let body = empty
-    ? 'Every rand counts. Your first saving starts your wish fund.'
+    ? 'Starts your wish fund'
     : `Savings ${formatMoney(pots.generalCents)} · Wish fund ${formatMoney(pots.wishFundCents)}`;
-  if (summary.burnedCents > 0) body += `${empty ? ' ' : '. '}Burned ${formatMoney(summary.burnedCents)} this month.`;
+  if (summary.burnedCents > 0) body += ` · Burned ${formatMoney(summary.burnedCents)}`;
   return body;
 }
 
@@ -152,7 +153,7 @@ export function carouselSlides(
         id: 'empty',
         title: 'Nothing yet',
         headline: '',
-        body: `Nothing logged for ${monthName(summary.month)} yet. Add your first entry when you spend or receive something.`,
+        body: `Nothing logged for ${monthName(summary.month)}`,
         image: 'insight',
       },
     ];
@@ -169,7 +170,7 @@ export function carouselSlides(
       id: 'wants',
       title: 'Wants',
       headline: formatMoney(summary.wantCents),
-      body: 'On wants this month.',
+      body: 'On wants',
       image: 'wants',
     },
     {
@@ -183,7 +184,7 @@ export function carouselSlides(
       id: 'surprises',
       title: 'Surprises',
       headline: formatMoney(summary.surpriseCents),
-      body: 'On surprises this month.',
+      body: 'On surprises',
       image: 'surprises',
     },
     wantShareSlide(summary),

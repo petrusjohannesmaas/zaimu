@@ -97,8 +97,8 @@ describe('carouselSlides', () => {
       generalCents: 60_000,
       wishFundCents: 40_000,
     });
-    expect(slides[0].body).toContain('incl. R700.00 from savings');
-    expect(slides[2].body).toBe('Savings R600.00 · Wish fund R400.00. Burned R700.00 this month.');
+    expect(slides[0].body).toBe('Incl. R700.00 from savings');
+    expect(slides[2].body).toBe('Savings R600.00 · Wish fund R400.00 · Burned R700.00');
   });
 
   it('counts a wish purchase as from savings but not as burned', () => {
@@ -106,13 +106,13 @@ describe('carouselSlides', () => {
       generalCents: 60_000,
       wishFundCents: 40_000,
     });
-    expect(slides[0].body).toContain('incl. R600.00 from savings');
+    expect(slides[0].body).toBe('Incl. R600.00 from savings');
     expect(slides[2].body).toBe('Savings R600.00 · Wish fund R400.00');
   });
 
   it('starts the wish fund when both pots are empty', () => {
     const slides = carouselSlides(summary(), { generalCents: 0, wishFundCents: 0 });
-    expect(slides[2].body).toBe('Every rand counts. Your first saving starts your wish fund.');
+    expect(slides[2].body).toBe('Starts your wish fund');
   });
 
   it('says there is no spending when the month holds only income', () => {
@@ -148,10 +148,22 @@ describe('carouselSlides', () => {
 
 describe('chartPoints', () => {
   it('joins both months on the longer day axis', () => {
-    const points = chartPoints(summary());
+    const points = chartPoints(summary(), new Date(2026, 10, 15));
     expect(points).toHaveLength(3);
     expect(points[0]).toEqual({ day: 1, current: 0, previous: 4_000 });
     expect(points[2]).toEqual({ day: 3, current: 12_500, previous: null });
+  });
+
+  it('stops the current month at today', () => {
+    const points = chartPoints(summary(), new Date(2026, 9, 2));
+    expect(points.map((point) => point.current)).toEqual([0, 5_000, null]);
+    expect(points[2].previous).toBeNull();
+    expect(points[0].previous).toBe(4_000);
+  });
+
+  it('draws no current line for a month still to come', () => {
+    const points = chartPoints(summary(), new Date(2026, 8, 20));
+    expect(points.every((point) => point.current === null)).toBe(true);
   });
 });
 

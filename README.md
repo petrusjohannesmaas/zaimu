@@ -8,10 +8,11 @@ A personal money diary based on the Kakeibo method, built as a Tauri 2 desktop a
 
 ```bash
 npm install
-npm run desktop:install   # builds a release binary and installs it for the current user
+npm run desktop:bundle   # builds a release bundle in ~/bundles/zaimu/ on runner
+desktop-pull zaimu       # on the laptop, installs it and backs up the data
 ```
 
-Zaimu then opens from the launcher. Its data lives in `~/.local/share/com.petrusjohannesmaas.zaimu/`.
+Zaimu then opens from the launcher. Its data lives in `~/.local/share/com.petrusjohannesmaas.zaimu/`. To install on the machine that built it instead, use `npm run desktop:install`.
 
 ## Tests
 

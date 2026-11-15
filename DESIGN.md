@@ -58,12 +58,15 @@ scripts/install-desktop.sh npm run desktop:install
 
 - Identifier `com.petrusjohannesmaas.zaimu`, product name Zaimu, Cargo package and binary `zaimu`. Never change the identifier, because the data folder follows it.
 - One window labelled `main` with no title bar, as in Taskflow. It starts at 1366 × 768 and every screen fits 1366 × 768 without scrolling sideways. The window's minimum is 1024 × 640, so a status bar on a 768-pixel-high screen cannot push it off screen.
+- The content panel fills the window on the top, right and bottom edges. Only its two left corners are rounded, where it curves over the sidebar.
+- The sidebar has the logo at the top, the four pages centred between it and the footer, and two buttons at the bottom: About Zaimu and a light/dark theme toggle.
 - `app-icon.png` at the project root is the source for `npm run tauri icon` and for the sidebar logo.
 
 ## Theming
 
 - `src/themes/light.css` and `dark.css` set shadcn-svelte's colour variables on `:root[data-theme="<id>"]`. Dark's background is `#1e1e1e`. Light is shadcn's neutral light theme.
 - The theme setting is `system`, `light` or `dark`, default `system`. For `system`, the app follows `prefers-color-scheme` and switches when the system does. `data-theme` on `<html>` always holds the theme in use, `light` or `dark`.
+- The sidebar's theme button shows a sun in dark mode and a moon in light mode. It sets an explicit `light` or `dark` preference, so pressing it leaves `system` and the change survives a restart.
 - The accent is one of nine libadwaita colours (blue, teal, green, yellow, orange, red, pink, purple, slate), default blue. The settings code sets `--accent-bg` on `<html>`. The sidebar, primary buttons and focus rings use it.
 - The carousel card uses `--accent-card`, the accent darkened in OKLab, so white body text reaches 4.5:1 on all nine accents. A unit test checks this.
 - Envelope colours are fixed per envelope and appear only inside the content panel.
@@ -109,7 +112,7 @@ The two pots are sums over stored columns, never a stored balance:
 
 - A Saving entry stores `to_wish_fund_cents = floor(amount × 40 / 100)`. The rest goes to general savings.
 - A burn is a spent entry with no `wish_id` and with `from_general_cents` and `from_wish_fund_cents` filled. It takes from general savings first, then from the wish fund. A burn cannot use the Saving envelope, because the money it takes from savings has to count as spending.
-- A wish purchase fills `from_wish_fund_cents` with up to the wish's allocation. It is not a burn: "Burned R… this month" counts burns only, while the Spent slide's "incl. R… from savings" counts both. A wish purchase cannot use the Saving envelope either.
+- A wish purchase fills `from_wish_fund_cents` with up to the wish's allocation. It is not a burn: the Saved slide's "Burned R…" counts burns only, while the Spent slide's "Incl. R… from savings" counts both. A wish purchase cannot use the Saving envelope either.
 - A rebalance adds a `transfers` row that moves the pots to 40/60 of their total.
 - Wish fund = Σ `to_wish_fund_cents` + Σ transfers − Σ `from_wish_fund_cents`. General savings = Σ Saving amounts − Σ `to_wish_fund_cents` − Σ transfers − Σ `from_general_cents`.
 
@@ -174,7 +177,7 @@ An e2e build's `today()` in `dates.ts` reads `window.__zaimuToday` when a scenar
 - `tauri-plugin-wdio` and `tauri-plugin-wdio-webdriver` are optional dependencies behind the `wdio` feature. The `wdio` capability is applied only through `tauri.wdio.json`, so a release binary carries none of it.
 - Every `@wdio/*` package stays on 9.x, because `@wdio/tauri-service` 1.x needs WebdriverIO 9.
 - `wdio.conf.ts` creates a temporary `ZAIMU_E2E_DIR` before the run and removes it afterwards. Each scenario starts with `e2e_reset`.
-- The owner tries changes in the installed release build: `npm run desktop:install`.
+- The owner tries changes in the installed release build: `npm run desktop:bundle` stages it in `~/bundles/zaimu/` on runner, then `desktop-pull zaimu` installs it on the laptop.
 
 ## Decisions
 
@@ -190,5 +193,5 @@ An e2e build's `today()` in `dates.ts` reads `window.__zaimuToday` when a scenar
 - 20 October 2026. Putting a wish back deletes its entry and restores the fund; giving it away keeps the entry, so the record of the purchase stays.
 - 20 October 2026. The ready set is compared on every entry and wish change rather than only on the command that changed it, so a saving, a burn, a rebalance, a reorder, a price change and a delete all reach the same "Go buy it" overlay.
 - 19 October 2026. The window's minimum size is 1024 × 640 while every screen is designed for 1366 × 768. A minimum of 1366 × 768 cannot fit on a 768-pixel-high screen with a status bar.
-- 20 October 2026, #1. A wish purchase takes money from the wish fund but is not a burn. Only entries with no `wish_id` count as burns, show the flame or appear in "Burned R… this month".
+- 20 October 2026, #1. A wish purchase takes money from the wish fund but is not a burn. Only entries with no `wish_id` count as burns, show the flame or appear in the Saved slide's "Burned R…".
 - 20 October 2026, #1. Money taken from savings cannot go to the Saving envelope, so a burn or a wish purchase always lowers the pots.

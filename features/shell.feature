@@ -13,6 +13,25 @@ Feature: App shell
   Scenario: The sidebar shows the logo and the four pages
     Then the sidebar shows the logo and "Overview, Entries, Wishlist, Settings"
 
+  Scenario: The sidebar shows About and a theme toggle at the bottom
+    Then the sidebar shows About and a theme toggle below the pages
+
+  Scenario: The About dialog says what Zaimu is
+    When I open About
+    Then the About dialog describes Zaimu and names its developer
+    When I close About
+    Then the About dialog is closed
+
+  Scenario: The theme toggle switches between light and dark
+    When I flip the theme
+    Then the app is in the other theme
+
+  Scenario: The sidebar leaves even space around its logo and icons
+    Then the logo and icons are the same distance from the sidebar's left edge and the content panel
+
+  Scenario: The pages sit in the middle of the sidebar
+    Then the pages are centred between the logo and the bottom icons
+
   Scenario: Moving between pages
     When I open the "Entries" page
     Then the "Entries" page is open

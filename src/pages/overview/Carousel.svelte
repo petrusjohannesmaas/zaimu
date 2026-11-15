@@ -59,8 +59,8 @@
     onmouseenter={() => (paused = true)}
     onmouseleave={() => (paused = false)}
   >
-    <div class="flex min-h-0 flex-1 items-center gap-4 p-6">
-      {#if current.photo !== undefined || current.id === 'top-wish'}
+    {#if current.photo !== undefined || current.id === 'top-wish'}
+      <div class="flex min-h-0 flex-1 items-center gap-4 p-6">
         <div class="h-full w-3/5 shrink-0 overflow-hidden rounded-xl bg-black/10">
           <img src={current.photo ?? images.insight} alt="" class="h-full w-full object-cover" data-testid="carousel-wish-photo" />
         </div>
@@ -73,19 +73,25 @@
           </div>
           <p class="mt-1.5 text-xs text-white/80" data-testid="carousel-wish-days">{current.daysLabel}</p>
         </div>
-      {:else}
-        <div class="min-w-0 flex-1">
+      </div>
+    {:else}
+      <div class="flex min-h-0 flex-1 gap-4 px-6 pt-6">
+        <div class="flex min-w-0 flex-1 flex-col justify-center">
           <p class="text-xs font-medium tracking-wider text-white/70 uppercase" data-testid="carousel-title">{current.title}</p>
           {#if current.headline}
-            <p class="mt-2 text-3xl font-semibold" data-testid="carousel-headline">{current.headline}</p>
+            <p class="mt-1 text-[1.75rem] leading-tight font-semibold" data-testid="carousel-headline">{current.headline}</p>
           {/if}
           <p class="mt-1 text-sm text-white/85" data-testid="carousel-body">{current.body}</p>
         </div>
-        <img src={images[current.image]} alt="" class="h-32 w-40 shrink-0 object-contain" />
-      {/if}
-    </div>
+        <!-- A fixed width at the full height, so the image is the same size on every slide.
+             Absolute, so it never makes the row taller. -->
+        <div class="relative w-[45%] shrink-0">
+          <img src={images[current.image]} alt="" class="absolute inset-0 h-full w-full object-contain" />
+        </div>
+      </div>
+    {/if}
 
-    <div class="flex items-center justify-between px-4 pb-4">
+    <div class="flex items-center justify-between px-4 pt-2 pb-4">
       <button
         type="button"
         aria-label="Previous slide"

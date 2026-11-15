@@ -174,6 +174,7 @@
             <Button
               variant="ghost"
               size="sm"
+              class="w-24"
               data-testid="category-archive"
               aria-label={category.archived ? `Bring back ${category.name}` : `Archive ${category.name}`}
               onclick={() => toggleArchive(category)}
@@ -193,6 +194,9 @@
               >
                 <Trash2 />
               </Button>
+            {:else}
+              <!-- Keeps Edit and Archive in line with the rows that can be deleted. -->
+              <span class="size-7 shrink-0" aria-hidden="true"></span>
             {/if}
           </li>
         {/each}

@@ -5,8 +5,8 @@ import Carousel from './Carousel.svelte';
 
 const slides: CarouselSlide[] = [
   { id: 'spent', title: 'Spent', headline: 'R150.00', body: 'This month.', image: 'spent' },
-  { id: 'wants', title: 'Wants', headline: 'R50.00', body: 'On wants this month.', image: 'wants' },
-  { id: 'saved', title: 'Saved', headline: 'R100.00', body: 'Put away this month.', image: 'saved' },
+  { id: 'wants', title: 'Wants', headline: 'R50.00', body: 'On wants', image: 'wants' },
+  { id: 'saved', title: 'Saved', headline: 'R100.00', body: 'Put away', image: 'saved' },
 ];
 
 function headline(): string {

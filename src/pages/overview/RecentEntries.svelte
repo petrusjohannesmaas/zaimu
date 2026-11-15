@@ -28,9 +28,9 @@
   {:else}
     <ul class="mt-3 divide-y divide-border">
       {#each entries as entry (entry.id)}
-        <li class="flex items-center gap-3 py-2.5" data-testid="recent-entry">
-          <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-muted">
-            <Icon name={entry.icon} size={17} />
+        <li class="flex items-center gap-3 py-2" data-testid="recent-entry">
+          <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
+            <Icon name={entry.icon} size={16} />
           </span>
           <span class="min-w-0 flex-1">
             <span class="block truncate text-sm">{entry.note || entry.categoryName}</span>
