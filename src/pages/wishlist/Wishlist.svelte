@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Plus, Star } from '@lucide/svelte';
+  import { PiggyBank, Plus, Star } from '@lucide/svelte';
   import { Button } from '$lib/components/ui/button';
   import { api, type BoughtWish, type BuyResult, type Pots, type Wish } from '$lib/api';
   import { formatShortDate } from '$lib/dates';
@@ -187,9 +187,14 @@
       <h1 class="text-2xl font-semibold">Wishlist</h1>
       <p class="mt-1 text-sm text-muted-foreground">Up to three wishes, funded in order from the wish fund.</p>
     </div>
-    <div class="rounded-xl bg-muted px-4 py-3 text-right">
-      <p class="text-xs text-muted-foreground">Wish fund</p>
-      <p class="mt-1 text-2xl font-semibold" data-testid="wishlist-fund">{formatMoney(pots.wishFundCents)}</p>
+    <div class="flex items-center gap-3 rounded-xl bg-muted px-4 py-3">
+      <span class="grid size-10 place-items-center rounded-lg bg-[var(--accent-bg)] text-[var(--primary-foreground)]">
+        <PiggyBank size={20} />
+      </span>
+      <div class="text-right">
+        <p class="text-xs text-muted-foreground">Wish fund</p>
+        <p class="mt-1 text-2xl font-semibold" data-testid="wishlist-fund">{formatMoney(pots.wishFundCents)}</p>
+      </div>
     </div>
   </header>
 

@@ -130,11 +130,11 @@
   });
 </script>
 
-<section class="p-8">
-  <header class="flex flex-wrap items-start justify-between gap-4">
-    <div>
+<section class="px-8 pt-6 pb-4">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-6">
       <h1 class="text-2xl font-semibold">Overview</h1>
-      <div class="mt-3 flex items-center gap-2">
+      <div class="flex items-center gap-2">
         <Button
           variant="outline"
           size="icon"
@@ -218,8 +218,8 @@
   {#if error}
     <p class="mt-8 text-sm text-destructive" role="alert" data-testid="overview-error">{error}</p>
   {:else if summary}
-    <div class="mt-6 grid grid-cols-3 gap-5">
-      <div class="col-span-2">
+    <div class="mt-4 grid grid-cols-3 gap-4">
+      <div class="col-span-2 h-full">
         <SpendingChart {summary} />
       </div>
       <Carousel {slides} />

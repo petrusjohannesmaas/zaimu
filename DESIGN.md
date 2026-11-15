@@ -112,7 +112,7 @@ The two pots are sums over stored columns, never a stored balance:
 
 - A Saving entry stores `to_wish_fund_cents = floor(amount × 40 / 100)`. The rest goes to general savings.
 - A burn is a spent entry with no `wish_id` and with `from_general_cents` and `from_wish_fund_cents` filled. It takes from general savings first, then from the wish fund. A burn cannot use the Saving envelope, because the money it takes from savings has to count as spending.
-- A wish purchase fills `from_wish_fund_cents` with up to the wish's allocation. It is not a burn: "Burned R… this month" counts burns only, while the Spent slide's "incl. R… from savings" counts both. A wish purchase cannot use the Saving envelope either.
+- A wish purchase fills `from_wish_fund_cents` with up to the wish's allocation. It is not a burn: the Saved slide's "Burned R…" counts burns only, while the Spent slide's "Incl. R… from savings" counts both. A wish purchase cannot use the Saving envelope either.
 - A rebalance adds a `transfers` row that moves the pots to 40/60 of their total.
 - Wish fund = Σ `to_wish_fund_cents` + Σ transfers − Σ `from_wish_fund_cents`. General savings = Σ Saving amounts − Σ `to_wish_fund_cents` − Σ transfers − Σ `from_general_cents`.
 
@@ -193,5 +193,5 @@ An e2e build's `today()` in `dates.ts` reads `window.__zaimuToday` when a scenar
 - 20 October 2026. Putting a wish back deletes its entry and restores the fund; giving it away keeps the entry, so the record of the purchase stays.
 - 20 October 2026. The ready set is compared on every entry and wish change rather than only on the command that changed it, so a saving, a burn, a rebalance, a reorder, a price change and a delete all reach the same "Go buy it" overlay.
 - 19 October 2026. The window's minimum size is 1024 × 640 while every screen is designed for 1366 × 768. A minimum of 1366 × 768 cannot fit on a 768-pixel-high screen with a status bar.
-- 20 October 2026, #1. A wish purchase takes money from the wish fund but is not a burn. Only entries with no `wish_id` count as burns, show the flame or appear in "Burned R… this month".
+- 20 October 2026, #1. A wish purchase takes money from the wish fund but is not a burn. Only entries with no `wish_id` count as burns, show the flame or appear in the Saved slide's "Burned R…".
 - 20 October 2026, #1. Money taken from savings cannot go to the Saving envelope, so a burn or a wish purchase always lowers the pots.
