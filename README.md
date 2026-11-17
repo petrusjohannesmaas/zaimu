@@ -24,7 +24,7 @@ npm run test:e2e
 
 ## Other files
 
-- `FEEDBACK.md`: feedback on the earlier prototype that shaped the rebuild
 - `UI-REFERENCE.webp`: the layout the overview follows
 - `needed-images.txt`: the illustrations the app needs
+- `logo-attribution.txt`: the credit for the wallet icon, shown in Settings, Info
 - `reports/notes.txt`: what is deferred and out of scope
