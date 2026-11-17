@@ -1,10 +1,8 @@
-export type Page = 'overview' | 'entries' | 'wishlist' | 'settings';
+import type { SettingsSectionId } from '$lib/components/shell';
 
-export type SettingsSection = 'appearance' | 'categories' | 'savings' | 'profile' | 'data';
+// Home is the Overview. The sidebar shows Home, Entries, Wishlist and Savings,
+// then Settings at the bottom.
+export type Page = 'overview' | 'entries' | 'wishlist' | 'savings' | 'settings';
 
-export const pages: { id: Page; name: string }[] = [
-  { id: 'overview', name: 'Overview' },
-  { id: 'entries', name: 'Entries' },
-  { id: 'wishlist', name: 'Wishlist' },
-  { id: 'settings', name: 'Settings' },
-];
+// Categories is Zaimu's own settings section, the shell's `unique` tab.
+export type SettingsSection = SettingsSectionId;

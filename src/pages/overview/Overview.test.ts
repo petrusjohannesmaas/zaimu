@@ -187,9 +187,10 @@ describe('Overview', () => {
     const onopensettings = vi.fn();
     render(Overview, { onnavigate: () => {}, onopensettings });
 
-    await waitFor(() => expect(screen.getByTestId('profile-add-name')).toBeTruthy());
-    expect(screen.getByTestId('profile-initials').textContent?.trim()).toBe('?');
-    await fireEvent.click(screen.getByTestId('profile-add-name'));
+    await fireEvent.click(await screen.findByTestId('profile-menu'));
+    const button = await screen.findByTestId('profile-edit');
+    expect(button.textContent?.trim()).toBe('Add your name');
+    await fireEvent.click(button);
     expect(onopensettings).toHaveBeenCalledWith('profile');
   });
 });
