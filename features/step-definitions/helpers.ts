@@ -23,9 +23,15 @@ export async function openPage(name: string) {
   );
 }
 
-export async function openAppearance() {
+// Opens Settings and one of its tabs: appearance, unique (Categories), info,
+// profile or data.
+export async function openSettingsSection(id: string) {
   await openPage('Settings');
-  await $('nav[aria-label="Settings sections"]').$('//button[normalize-space()="Appearance"]').click();
+  await $(`[data-testid="settings-tab-${id}"]`).click();
+}
+
+export async function openAppearance() {
+  await openSettingsSection('appearance');
 }
 
 // A native <select> ignores a WebDriver click on its <option> in WebKitGTK, so

@@ -8,7 +8,7 @@ Feature: Savings
 
   Scenario: A saving splits 40/60
     Given a saving of "1,000.00"
-    When I open the "Overview" page
+    When I open the "Home" page
     And I show the "Saved" carousel slide
     Then the carousel shows "Savings R600.00 · Wish fund R400.00"
 

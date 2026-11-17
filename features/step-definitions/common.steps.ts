@@ -1,5 +1,5 @@
 import { Given, Then, When } from '@wdio/cucumber-framework';
-import { backend, gone, openPage, settle } from './helpers';
+import { backend, openPage, openSettingsSection, settle } from './helpers';
 
 // The theme before the last "I flip the theme" step, so the next step can
 // check that it changed.
@@ -39,8 +39,7 @@ When(/^I open the "([^"]+)" page$/, async (name: string) => {
 });
 
 When('I open Settings, Appearance', async () => {
-  await openPage('Settings');
-  await $('nav[aria-label="Settings sections"]').$('//button[normalize-space()="Appearance"]').click();
+  await openSettingsSection('appearance');
 });
 
 Then(/^the "([^"]+)" page is open$/, async (name: string) => {
@@ -52,19 +51,15 @@ Then(/^the "([^"]+)" icon is marked$/, async (name: string) => {
   expect(await $(`aside button[aria-label="${name}"]`).getAttribute('aria-current')).toBe('page');
 });
 
-Then('the sidebar shows the logo and "Overview, Entries, Wishlist, Settings"', async () => {
+Then('the sidebar shows the logo and "Home, Entries, Wishlist, Savings"', async () => {
   expect(await $('aside img[alt="Zaimu"]').isExisting()).toBe(true);
   const names = await $$('aside nav button').map((button) => button.getAttribute('aria-label'));
-  expect(names).toEqual(['Overview', 'Entries', 'Wishlist', 'Settings']);
+  expect(names).toEqual(['Home', 'Entries', 'Wishlist', 'Savings']);
 });
 
-Then('the sidebar shows About and a theme toggle below the pages', async () => {
-  const about = $('[data-testid="sidebar-about"]');
-  const theme = $('[data-testid="sidebar-theme"]');
-  expect(await about.isExisting()).toBe(true);
-  expect(await about.getAttribute('aria-label')).toBe('About Zaimu');
-  expect(await theme.isExisting()).toBe(true);
-  expect(await theme.getAttribute('aria-label')).toMatch(/^Switch to (light|dark) theme$/);
+Then('the sidebar footer holds Settings, then Log out', async () => {
+  const names = await $$('[data-testid="sidebar-footer"] button').map((button) => button.getAttribute('aria-label'));
+  expect(names).toEqual(['Settings', 'Log out']);
 
   const footerIsBelow = await browser.execute(() => {
     const footer = document.querySelector('[data-testid="sidebar-footer"]');
@@ -76,31 +71,44 @@ Then('the sidebar shows About and a theme toggle below the pages', async () => {
   expect(footerIsBelow).toBe(true);
 });
 
-When('I open About', async () => {
-  await $('[data-testid="sidebar-about"]').click();
-  await $('[data-testid="about-dialog"]').waitForDisplayed({ timeout: 5_000 });
+// Tooltips are bits-ui content in a portal, so look for the label anywhere in
+// the document.
+When(/^I hover "([^"]+)"$/, async (testid: string) => {
+  await $(`[data-testid="${testid}"]`).moveTo();
 });
 
-Then('the About dialog describes Zaimu and names its developer', async () => {
-  const text = await $('[data-testid="about-dialog"]').getText();
-  expect(text).toContain('Kakeibo');
-  expect(text).toContain('Petrus Maas');
+Then(/^a tooltip reads "([^"]+)"$/, async (label: string) => {
+  await browser.waitUntil(
+    () =>
+      browser.execute(
+        (wanted) =>
+          [...document.querySelectorAll<HTMLElement>('[role="tooltip"], [data-tooltip-content]')].some(
+            (element) => element.textContent?.trim() === wanted && element.getClientRects().length > 0,
+          ),
+        label,
+      ),
+    { timeout: 5_000, timeoutMsg: `No tooltip read "${label}"` },
+  );
 });
 
-When('I close About', async () => {
-  await $('[data-testid="about-close"]').click();
+When(/^I click "([^"]+)"$/, async (testid: string) => {
+  await $(`[data-testid="${testid}"]`).click();
 });
 
-Then('the About dialog is closed', async () => {
-  await browser.waitUntil(() => gone('about-dialog'), {
-    timeout: 5_000,
-    timeoutMsg: 'The About dialog did not close',
-  });
+When('I open Settings, Info', async () => {
+  await openSettingsSection('info');
+  await $('[data-testid="info-section"]').waitForDisplayed({ timeout: 10_000 });
+});
+
+Then(/^the Info section contains "([^"]+)" and "([^"]+)"$/, async (first: string, second: string) => {
+  const text = await $('[data-testid="info-section"]').getText();
+  expect(text).toContain(first);
+  expect(text).toContain(second);
 });
 
 When('I flip the theme', async () => {
   previousTheme = await browser.execute(() => document.documentElement.dataset.theme ?? '');
-  await $('[data-testid="sidebar-theme"]').click();
+  await $('[data-testid="theme-toggle"]').click();
   await browser.waitUntil(
     async () => (await browser.execute(() => document.documentElement.dataset.theme ?? '')) !== previousTheme,
     { timeout: 5_000, timeoutMsg: 'The theme did not change' },
@@ -115,7 +123,7 @@ Then('the app is in the other theme', async () => {
   const current = await browser.execute(() => document.documentElement.dataset.theme ?? '');
   expect(current).not.toBe(previousTheme);
   expect(['light', 'dark']).toContain(current);
-  expect(await $('[data-testid="sidebar-theme"]').getAttribute('aria-label')).toBe(
+  expect(await $('[data-testid="theme-toggle"]').getAttribute('aria-label')).toBe(
     current === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
   );
 });
@@ -182,7 +190,7 @@ When('I set the window to 1366 by 768', async () => {
 });
 
 Then('every page fits without scrolling sideways', async () => {
-  for (const name of ['Overview', 'Entries', 'Wishlist', 'Settings']) {
+  for (const name of ['Home', 'Entries', 'Wishlist', 'Savings', 'Settings']) {
     await openPage(name);
     await settle();
     const sizes = await browser.execute(() => ({
@@ -193,11 +201,11 @@ Then('every page fits without scrolling sideways', async () => {
       throw new Error(`${name} scrolls sideways: ${sizes.scrollWidth} > ${sizes.clientWidth}`);
     }
   }
-  await openPage('Overview');
+  await openPage('Home');
 });
 
 Then('every control on every page shows a focus ring', async () => {
-  for (const name of ['Overview', 'Entries', 'Wishlist', 'Settings']) {
+  for (const name of ['Home', 'Entries', 'Wishlist', 'Savings', 'Settings']) {
     await openPage(name);
     await settle();
     const missing = await browser.execute(() => {
@@ -221,5 +229,5 @@ Then('every control on every page shows a focus ring', async () => {
     });
     if (missing.length > 0) throw new Error(`${name} controls without a focus ring: ${missing.join(', ')}`);
   }
-  await openPage('Overview');
+  await openPage('Home');
 });

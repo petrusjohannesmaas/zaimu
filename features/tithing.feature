@@ -7,13 +7,13 @@ Feature: Tithing
     And the app has just started
 
   Scenario: No income yet
-    When I open the "Overview" page
+    When I open the "Home" page
     Then the tithing block says "No income logged yet"
 
   Scenario: Short of the target
     Given an income of "10,000.00" for "Salary" with the note "Monthly salary"
     And tithing of "800.00" with the note "Church"
-    When I open the "Overview" page
+    When I open the "Home" page
     Then the tithing block shows "8.0%"
     And the tithing block shows "R200.00 to reach 10%"
     And the tithing block shows an income of "R10,000.00"
@@ -21,11 +21,11 @@ Feature: Tithing
   Scenario: Target reached
     Given an income of "10,000.00" for "Salary" with the note "Monthly salary"
     And tithing of "1,000.00" with the note "Church"
-    When I open the "Overview" page
+    When I open the "Home" page
     Then the tithing block shows "Target reached"
 
   Scenario: Archiving Tithing hides the block
     Given an income of "10,000.00" for "Salary" with the note "Monthly salary"
     When I archive the "Tithing" category
-    And I open the "Overview" page
+    And I open the "Home" page
     Then the tithing block is hidden

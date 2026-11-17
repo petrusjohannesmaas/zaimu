@@ -84,7 +84,7 @@ Feature: Wish funding
   Scenario: The Top wish slide
     Given a saving of "2,500.00"
     And a wish called "Bicycle" costing "1,000.00"
-    When I open the "Overview" page
+    When I open the "Home" page
     And I show the "Top wish" carousel slide
     Then the carousel headline is "Bicycle"
     And the Top wish shows "R1,000.00 · R1,000.00 saved"

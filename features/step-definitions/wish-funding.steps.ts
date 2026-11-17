@@ -99,7 +99,7 @@ Then(/^the wish celebration says "([^"]+)"$/, async (message: string) => {
 });
 
 Then('the Wishlist icon shows a dot', async () => {
-  await browser.waitUntil(async () => $('[data-testid="wishlist-dot"]').isExisting(), {
+  await browser.waitUntil(async () => $('[data-testid="sidebar-wishlist-dot"]').isExisting(), {
     timeout: 10_000,
     timeoutMsg: 'The Wishlist icon did not show a dot',
   });
