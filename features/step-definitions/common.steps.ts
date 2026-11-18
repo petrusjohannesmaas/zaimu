@@ -78,6 +78,15 @@ When(/^I hover "([^"]+)"$/, async (testid: string) => {
   await target.moveTo();
   // A second small move sends the pointer event the tooltip waits for.
   await target.moveTo({ xOffset: 2, yOffset: 2 });
+  // WebKitGTK's WebDriver pointer move does not reach bits-ui as a mouse
+  // pointer event, so send the one the tooltip listens for.
+  await browser.execute((id) => {
+    const element = document.querySelector(`[data-testid="${id}"]`);
+    if (!element) throw new Error(`No element called ${id}`);
+    for (const type of ['pointerover', 'pointerenter', 'pointermove']) {
+      element.dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', bubbles: type !== 'pointerenter' }));
+    }
+  }, testid);
 });
 
 Then(/^a tooltip reads "([^"]+)"$/, async (label: string) => {
@@ -94,7 +103,14 @@ Then(/^a tooltip reads "([^"]+)"$/, async (label: string) => {
         label,
       ),
     { timeout: 5_000, timeoutMsg: `No tooltip read "${label}"` },
-  );
+  ).catch(async (error) => {
+    const seen = await browser.execute(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-tooltip-content], [role="tooltip"], [data-state]')]
+        .map((element) => `${element.tagName}[${element.getAttribute('data-state')}] ${element.textContent?.trim().slice(0, 40)}`)
+        .join(' | '),
+    );
+    throw new Error(`${error.message}. Seen: ${seen}`);
+  });
 });
 
 When(/^I click "([^"]+)"$/, async (testid: string) => {
