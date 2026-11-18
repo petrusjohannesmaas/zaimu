@@ -9,14 +9,6 @@ export type Profile = {
 
 export const EMPTY_PROFILE: Profile = { name: '', subtitle: '', photo: false };
 
-/** The first letter of the first and last name, as the header shows them. */
-export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '';
-  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
-  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
-}
-
 /** A saved profile, or the empty one when the value is not what was stored. */
 export function parseProfile(value: unknown): Profile {
   if (!value || typeof value !== 'object') return { ...EMPTY_PROFILE };
