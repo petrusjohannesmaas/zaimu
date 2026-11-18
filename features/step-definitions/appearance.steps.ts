@@ -49,9 +49,21 @@ Then("the sidebar stays grey and the open page's icon is in the accent colour", 
       buttonBackground: getComputedStyle(button).backgroundColor,
     };
   `) as Promise<Record<string, string>>;
-  const result = await read();
+  let result = await read();
   expect(result.sidebar).toBe(result.secondary);
-  expect(result.icon).toBe(result.accentText);
+  // The icon fades to the accent with transition-colors, so wait for it to arrive.
+  await browser.waitUntil(
+    async () => {
+      result = await read();
+      return result.icon === result.accentText;
+    },
+    {
+      timeout: 5000,
+      timeoutMsg: 'the open page icon never reached --accent-text',
+    },
+  ).catch((error: Error) => {
+    throw new Error(`${error.message}. Last colour seen ${result.icon}, expected ${result.accentText}`);
+  });
   expect(result.buttonBackground).not.toBe('rgba(0, 0, 0, 0)');
   expect(result.buttonBackground).not.toBe('transparent');
 });
