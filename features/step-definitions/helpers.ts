@@ -30,10 +30,6 @@ export async function openSettingsSection(id: string) {
   await $(`[data-testid="settings-tab-${id}"]`).click();
 }
 
-export async function openAppearance() {
-  await openSettingsSection('appearance');
-}
-
 // A native <select> ignores a WebDriver click on its <option> in WebKitGTK, so
 // set the value and send the change event a real choice sends. Svelte's
 // binding and the app's own handlers both listen for it.

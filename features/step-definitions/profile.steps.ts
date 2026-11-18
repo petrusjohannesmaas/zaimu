@@ -9,15 +9,11 @@ When('I open Settings, Profile', async () => {
   await $('[data-testid="profile-settings"]').waitForDisplayed({ timeout: 10_000 });
 });
 
-// The profile menu's card renders in a portal, so look it up from the
+// The profile menu's card renders in a portal, so it is looked up from the
 // document, not from the header.
-async function openProfileMenu() {
+When('I open the profile menu', async () => {
   await $('[data-testid="profile-menu"]').click();
   await $('[data-testid="profile-card"]').waitForDisplayed({ timeout: 5_000 });
-}
-
-When('I open the profile menu', async () => {
-  await openProfileMenu();
 });
 
 When('I follow "Add your name"', async () => {
