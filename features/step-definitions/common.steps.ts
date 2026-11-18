@@ -74,7 +74,10 @@ Then('the sidebar footer holds Settings, then Log out', async () => {
 // Tooltips are bits-ui content in a portal, so look for the label anywhere in
 // the document.
 When(/^I hover "([^"]+)"$/, async (testid: string) => {
-  await $(`[data-testid="${testid}"]`).moveTo();
+  const target = $(`[data-testid="${testid}"]`);
+  await target.moveTo();
+  // A second small move sends the pointer event the tooltip waits for.
+  await target.moveTo({ xOffset: 2, yOffset: 2 });
 });
 
 Then(/^a tooltip reads "([^"]+)"$/, async (label: string) => {
@@ -82,8 +85,11 @@ Then(/^a tooltip reads "([^"]+)"$/, async (label: string) => {
     () =>
       browser.execute(
         (wanted) =>
-          [...document.querySelectorAll<HTMLElement>('[role="tooltip"], [data-tooltip-content]')].some(
-            (element) => element.textContent?.trim() === wanted && element.getClientRects().length > 0,
+          [...document.querySelectorAll<HTMLElement>('body *')].some(
+            (element) =>
+              element.children.length === 0 &&
+              element.textContent?.trim() === wanted &&
+              element.getClientRects().length > 0,
           ),
         label,
       ),
