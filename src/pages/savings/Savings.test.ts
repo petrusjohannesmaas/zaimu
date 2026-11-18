@@ -41,6 +41,13 @@ function backend(pots: Pots, onRebalance: () => void = () => {}) {
 }
 
 describe('Savings settings', () => {
+  it('shows its own Savings heading', async () => {
+    backend({ generalCents: 60_000, wishFundCents: 40_000 });
+    render(Savings);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Savings' })).toBeTruthy();
+  });
+
   it('shows both pots and disables the actions at zero', async () => {
     backend({ generalCents: 0, wishFundCents: 0 });
     render(Savings);

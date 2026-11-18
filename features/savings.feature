@@ -14,7 +14,7 @@ Feature: Savings
 
   Scenario: Burning from general savings
     Given a saving of "1,000.00"
-    When I open Settings, Savings
+    When I open the "Savings" page
     And I ask to burn savings
     And I log what the burn paid for
     And I enter a burn of "500.00" for "Repairs" with the note "Bike repair"
@@ -27,7 +27,7 @@ Feature: Savings
   Scenario: A burn that reaches the wish fund names the wish
     Given a saving of "1,000.00"
     And a wish called "Bicycle" costing "800.00"
-    When I open Settings, Savings
+    When I open the "Savings" page
     And I ask to burn savings
     And I log what the burn paid for
     And I enter a burn of "700.00" for "Repairs" with the note "Bike repair"
@@ -36,7 +36,7 @@ Feature: Savings
 
   Scenario: A burn above both pots is refused
     Given a saving of "100.00"
-    When I open Settings, Savings
+    When I open the "Savings" page
     And I ask to burn savings
     And I log what the burn paid for
     And I enter a burn of "150.00" for "Repairs" with the note "Too much"
@@ -45,14 +45,14 @@ Feature: Savings
 
   Scenario: The burn form does not offer the Saving envelope
     Given a saving of "100.00"
-    When I open Settings, Savings
+    When I open the "Savings" page
     And I ask to burn savings
     And I log what the burn paid for
     Then the burn form does not offer the "saving" envelope
 
   Scenario: Cancelling a burn saves nothing
     Given a saving of "100.00"
-    When I open Settings, Savings
+    When I open the "Savings" page
     And I ask to burn savings
     And I log what the burn paid for
     And I enter a burn of "50.00" for "Repairs" with the note "Cancelled"
@@ -60,14 +60,14 @@ Feature: Savings
     Then no burn was saved
 
   Scenario: Burn and Rebalance are disabled at zero
-    When I open Settings, Savings
+    When I open the "Savings" page
     Then the burn and rebalance buttons are disabled
     And the zero savings message shows
 
   Scenario: Rebalancing
     Given a saving of "1,000.00"
     And a burn of "700.00" for "Repairs" with the note "Bike repair"
-    When I open Settings, Savings
+    When I open the "Savings" page
     And I open the rebalance preview
     Then the rebalance shows "R180.00" and "R120.00"
     When I confirm the rebalance

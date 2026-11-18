@@ -4,7 +4,7 @@
   import WishCelebration from './components/WishCelebration.svelte';
   import Entries from './pages/entries/Entries.svelte';
   import Overview from './pages/overview/Overview.svelte';
-  import Savings from './pages/settings/Savings.svelte';
+  import Savings from './pages/savings/Savings.svelte';
   import SettingsPage from './pages/settings/SettingsPage.svelte';
   import Wishlist from './pages/wishlist/Wishlist.svelte';
   import { appInfo } from '$lib/app-info';
@@ -80,10 +80,7 @@
   {:else if page === 'wishlist'}
     <Wishlist />
   {:else if page === 'savings'}
-    <section class="p-8" data-testid="savings-page">
-      <h1 class="text-2xl font-semibold">Savings</h1>
-      <div class="mt-8"><Savings /></div>
-    </section>
+    <Savings />
   {:else}
     {#key visit}
       <SettingsPage section={settingsSection} />
