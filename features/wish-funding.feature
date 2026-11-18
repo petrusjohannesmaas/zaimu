@@ -84,8 +84,19 @@ Feature: Wish funding
   Scenario: The Top wish slide
     Given a saving of "2,500.00"
     And a wish called "Bicycle" costing "1,000.00"
-    When I open the "Overview" page
+    When I open the "Home" page
     And I show the "Top wish" carousel slide
     Then the carousel headline is "Bicycle"
     And the Top wish shows "R1,000.00 · R1,000.00 saved"
     And the Top wish shows "On the list 1 day"
+
+  Scenario: A rebalance that funds a wish says go buy it
+    Given a saving of "1,000.00"
+    And a wish called "Bicycle" costing "400.00" that is bought
+    And a wish called "Kettle" costing "240.00"
+    And any wish celebration is closed
+    When I open the "Savings" page
+    And I open the rebalance preview
+    And I confirm the rebalance
+    Then the savings pots show "R360.00" and "R240.00"
+    And the wish celebration says "You've saved for the Kettle. Go buy it!"

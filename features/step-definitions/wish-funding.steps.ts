@@ -1,5 +1,5 @@
-import { Then, When } from '@wdio/cucumber-framework';
-import { gone, openPage, settle } from './helpers';
+import { Given, Then, When } from '@wdio/cucumber-framework';
+import { backend, gone, openPage, settle } from './helpers';
 
 async function activeCard(title: string) {
   const cards = await $$('[data-testid="wish-card"]');
@@ -99,7 +99,7 @@ Then(/^the wish celebration says "([^"]+)"$/, async (message: string) => {
 });
 
 Then('the Wishlist icon shows a dot', async () => {
-  await browser.waitUntil(async () => $('[data-testid="wishlist-dot"]').isExisting(), {
+  await browser.waitUntil(async () => $('[data-testid="sidebar-wishlist-dot"]').isExisting(), {
     timeout: 10_000,
     timeoutMsg: 'The Wishlist icon did not show a dot',
   });
@@ -195,4 +195,24 @@ Then(/^the "([^"]+)" entry shows no flame$/, async (title: string) => {
     return rows.some((row) => row.textContent?.includes(wanted) && row.querySelector('[data-testid="entry-flame"]') !== null);
   }, title);
   expect(flame).toBe(false);
+});
+
+Given(/^a wish called "([^"]+)" costing "([^"]+)" that is bought$/, async (title: string, price: string) => {
+  const priceCents = Math.round(Number(price.replace(/,/g, '')) * 100);
+  const id = await backend<number>('add_wish', { input: { title, priceCents, url: '', note: '' } });
+  const categories = await backend<{ id: number }[]>('list_categories');
+  const now = new Date();
+  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  await backend('buy_wish', {
+    id,
+    input: { date, envelope: null, categoryId: categories[0].id, amountCents: priceCents, note: title },
+  });
+});
+
+Given('any wish celebration is closed', async () => {
+  await settle();
+  while (!(await gone('wish-celebration'))) {
+    await $('[data-testid="wish-celebration-close"]').click();
+    await browser.waitUntil(() => gone('wish-celebration'), { timeout: 5_000, timeoutMsg: 'A wish celebration stayed open' });
+  }
 });

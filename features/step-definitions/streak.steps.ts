@@ -34,10 +34,10 @@ Given(/^it is (.+)$/, async (text: string) => {
   await browser.execute((day) => {
     window.__zaimuToday = day;
   }, date);
-  // Screens read today when they mount, so open the Overview again after the
+  // Screens read today when they mount, so open Home again after the
   // day changes rather than leaving the old date on screen.
   await openPage('Entries');
-  await openPage('Overview');
+  await openPage('Home');
 });
 
 Given(/^an entry on (.+) of "([^"]+)" for "([^"]+)"$/, async (day: string, amount: string, category: string) => {

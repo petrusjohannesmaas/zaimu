@@ -31,7 +31,7 @@ Feature: Appearance settings
     When I open Settings, Appearance
     And I choose the "Purple" accent
     Then the accent colour is "#9141ac"
-    And the sidebar is in the accent colour
+    And the sidebar stays grey and the open page's icon is in the accent colour
 
   Scenario: Theme and accent survive a restart
     When I open Settings, Appearance

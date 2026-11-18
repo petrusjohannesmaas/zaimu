@@ -7,9 +7,8 @@
   import { entriesStore } from '$lib/entries.svelte';
   import { carouselSlides, recentEntries } from '$lib/overview';
   import type { Page, SettingsSection } from '$lib/pages';
-  import { initials } from '$lib/profile';
+  import { HeaderButton, HomeHeader } from '$lib/components/shell';
   import { settings } from '$lib/settings.svelte';
-  import EntryForm from '../../components/EntryForm.svelte';
   import Carousel from './Carousel.svelte';
   import EnvelopeDonut from './EnvelopeDonut.svelte';
   import RecentEntries from './RecentEntries.svelte';
@@ -18,8 +17,9 @@
   import StreakCalendar from './StreakCalendar.svelte';
   import TithingBlock from './TithingBlock.svelte';
 
-  let { onnavigate, onopensettings = () => {}, visit = 0 }: {
+  let { onnavigate, onopensettings = () => {}, onaddentry = () => {}, visit = 0 }: {
     onnavigate: (page: Page) => void;
+    onaddentry?: () => void;
     onopensettings?: (section: SettingsSection) => void;
     visit?: number;
   } = $props();
@@ -34,7 +34,6 @@
   let topWishPhoto = $state<string | null>(null);
   let profilePhoto = $state<string | null>(null);
   let error = $state('');
-  let formOpen = $state(false);
   let streakOpen = $state(false);
   let loadToken = 0;
 
@@ -42,6 +41,10 @@
   const slides = $derived(summary ? carouselSlides(summary, savings, topWish, topWishPhoto) : []);
   const recent = $derived(recentEntries(entries));
   const profile = $derived(settings.profile);
+
+  function toggleTheme() {
+    void settings.setTheme(settings.resolvedTheme === 'dark' ? 'light' : 'dark');
+  }
 
   function messageOf(value: unknown): string {
     if (value && typeof value === 'object' && 'message' in value) return String(value.message);
@@ -131,87 +134,52 @@
 </script>
 
 <section class="px-8 pt-6 pb-4">
-  <header class="flex flex-wrap items-center justify-between gap-4">
-    <div class="flex items-center gap-6">
-      <h1 class="text-2xl font-semibold">Overview</h1>
-      <div class="flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Previous month"
-          data-testid="overview-previous-month"
-          onclick={() => (month = addMonths(month, -1))}
-        >
-          <ChevronLeft />
-        </Button>
-        <span class="min-w-40 text-center text-lg font-medium" data-testid="overview-month">{monthName(month)}</span>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Next month"
-          data-testid="overview-next-month"
-          disabled={isCurrentMonth(month, today())}
-          onclick={() => (month = addMonths(month, 1))}
-        >
-          <ChevronRight />
-        </Button>
-      </div>
-    </div>
-
-    <!-- The profile fills its area in a later sub-issue. -->
-    <div class="flex items-center gap-4">
-      <button
-        type="button"
-        class="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm hover:bg-muted"
-        data-testid="overview-streak"
-        aria-label="Streak: {streak?.current ?? 0} {streak?.current === 1 ? 'day' : 'days'}"
+  <HomeHeader
+    dark={settings.resolvedTheme === 'dark'}
+    ontoggletheme={toggleTheme}
+    profile={{ name: profile.name, subtitle: profile.subtitle, photoUrl: profile.photo ? profilePhoto : null }}
+    onopenprofile={() => onopensettings('profile')}
+  >
+    {#snippet special()}
+      <HeaderButton
+        label="Streak: {streak?.current ?? 0} {streak?.current === 1 ? 'day' : 'days'}"
+        testid="overview-streak"
         onclick={() => (streakOpen = true)}
       >
         <Flame
           class="size-5 {streak && streak.current > 0 ? 'fill-current text-[var(--accent-text)]' : 'text-muted-foreground'}"
         />
         <span class="font-medium" data-testid="streak-count">{streak?.current ?? 0}</span>
-      </button>
-      <Button data-testid="overview-add-entry" onclick={() => (formOpen = true)}>
-        <Plus />
-        Add entry
+      </HeaderButton>
+    {/snippet}
+
+    <div class="flex items-center gap-2">
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label="Previous month"
+        data-testid="overview-previous-month"
+        onclick={() => (month = addMonths(month, -1))}
+      >
+        <ChevronLeft />
       </Button>
-      <div class="flex items-center gap-3" data-testid="profile">
-        {#if profile.photo && profilePhoto}
-          <img
-            src={profilePhoto}
-            alt="Your profile"
-            class="size-10 rounded-full object-cover"
-            data-testid="profile-photo"
-          />
-        {:else}
-          <div
-            class="grid size-10 place-items-center rounded-full bg-muted text-sm font-medium text-muted-foreground"
-            data-testid="profile-initials"
-          >
-            {initials(profile.name) || '?'}
-          </div>
-        {/if}
-        {#if profile.name}
-          <div class="max-w-40">
-            <p class="truncate text-sm font-medium" data-testid="profile-name">{profile.name}</p>
-            {#if profile.subtitle}
-              <p class="truncate text-xs text-muted-foreground" data-testid="profile-subtitle">{profile.subtitle}</p>
-            {/if}
-          </div>
-        {:else}
-          <button
-            type="button"
-            class="text-sm underline-offset-4 hover:underline"
-            data-testid="profile-add-name"
-            onclick={() => onopensettings('profile')}
-          >
-            Add your name
-          </button>
-        {/if}
-      </div>
+      <span class="min-w-40 text-center text-lg font-medium" data-testid="overview-month">{monthName(month)}</span>
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label="Next month"
+        data-testid="overview-next-month"
+        disabled={isCurrentMonth(month, today())}
+        onclick={() => (month = addMonths(month, 1))}
+      >
+        <ChevronRight />
+      </Button>
     </div>
-  </header>
+    <Button class="ml-auto" data-testid="overview-add-entry" onclick={onaddentry}>
+      <Plus />
+      Add entry
+    </Button>
+  </HomeHeader>
 
   <ReflectionCard month={month} />
 
@@ -235,10 +203,6 @@
     <p class="mt-10 text-sm text-muted-foreground" data-testid="overview-loading">Loading the month…</p>
   {/if}
 </section>
-
-{#if formOpen}
-  <EntryForm bind:open={formOpen} />
-{/if}
 
 {#if streakOpen}
   <StreakCalendar bind:open={streakOpen} month={month} onchange={() => load(month)} />

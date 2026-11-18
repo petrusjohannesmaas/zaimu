@@ -20,9 +20,11 @@ The owner types each entry by hand. An entry goes into one of four envelopes: Ne
 ```
 src/
   main.ts                  loads settings, then mounts App
-  App.svelte               the sidebar frame and the open page
+  App.svelte               the shared shell, the sidebar's pages and the open page
   app.css                  Tailwind, the colour variables mapped to Tailwind, the font, the focus ring
   themes/                  light.css, dark.css and index.ts
+  lib/app-info.ts          the name, description, logo and logo credit that Settings, Info shows
+  lib/pages.ts             the page and Settings section ids
   lib/platform.ts          the only file that imports @tauri-apps/*
   lib/api.ts               one typed function per backend command
   lib/settings.svelte.ts   theme, accent, profile and last-used category
@@ -34,11 +36,13 @@ src/
   lib/accents.ts           the nine accents
   lib/icons.ts             the icon shortlist and the lazy loader for any Lucide name
   lib/components/ui/       shadcn-svelte components
-  components/              Sidebar, EntryForm, CategoryForm, Icon, IconPicker, ConfirmDialog, ImageCropper, ImagePreview, Overlay, WishCelebration
+  lib/components/shell/    the sidebar, Home header and Settings frame, copied from ~/Code/app-shell
+  components/              EntryForm, CategoryForm, Icon, IconPicker, ConfirmDialog, ImageCropper, ImagePreview, Overlay, WishCelebration
   pages/overview/          Overview, SpendingChart, EnvelopeDonut, Carousel, TithingBlock, RecentEntries, ReflectionCard, StreakCalendar
   pages/entries/           Entries
   pages/wishlist/          Wishlist, WishCard, WishForm, BuyWishForm
-  pages/settings/          SettingsPage, Profile, Appearance, Categories, Savings, BurnForm, RebalanceDialog, Data
+  pages/savings/           Savings, BurnForm, RebalanceDialog
+  pages/settings/          SettingsPage, Profile, Appearance, Categories, Data
   assets/illustrations/    the carousel and overlay images from needed-images.txt
   content/burn-messages.ts the consoling messages, in one editable list
 src-tauri/src/
@@ -59,15 +63,18 @@ scripts/install-desktop.sh npm run desktop:install
 - Identifier `com.petrusjohannesmaas.zaimu`, product name Zaimu, Cargo package and binary `zaimu`. Never change the identifier, because the data folder follows it.
 - One window labelled `main` with no title bar, as in Taskflow. It starts at 1366 × 768 and every screen fits 1366 × 768 without scrolling sideways. The window's minimum is 1024 × 640, so a status bar on a 768-pixel-high screen cannot push it off screen.
 - The content panel fills the window on the top, right and bottom edges. Only its two left corners are rounded, where it curves over the sidebar.
-- The sidebar has the logo at the top, the four pages centred between it and the footer, and two buttons at the bottom: About Zaimu and a light/dark theme toggle.
-- `app-icon.png` at the project root is the source for `npm run tauri icon` and for the sidebar logo.
+- The sidebar is the shared one from `~/Code/app-shell`. It is always collapsed, with the logo at the top, then Home, Entries, Wishlist and Savings centred, then Settings and a disabled Log out at the bottom. Each icon shows its label in a tooltip, and Log out's tooltip says it is not available yet.
+- Home is the Overview. Its header has the title "Home", the month switcher, an "Add entry" button, then the streak, the light/dark toggle and the profile menu. The button opens the same entry form as Ctrl+N.
+- Settings has the tabs Appearance, Categories, Info, Profile and Data. Info shows the logo, the description, the About text and the logo credit from `logo-attribution.txt`.
+- The logo is a teal (`#2a9d8f`) rounded square with a white wallet, made by `~/Code/app-shell/scripts/make-logo.sh`. `public/app-logo.png` is the sidebar logo, and `app-icon.png` at the project root is the source for `npm run tauri icon`.
 
 ## Theming
 
 - `src/themes/light.css` and `dark.css` set shadcn-svelte's colour variables on `:root[data-theme="<id>"]`. Dark's background is `#1e1e1e`. Light is shadcn's neutral light theme.
 - The theme setting is `system`, `light` or `dark`, default `system`. For `system`, the app follows `prefers-color-scheme` and switches when the system does. `data-theme` on `<html>` always holds the theme in use, `light` or `dark`.
-- The sidebar's theme button shows a sun in dark mode and a moon in light mode. It sets an explicit `light` or `dark` preference, so pressing it leaves `system` and the change survives a restart.
-- The accent is one of nine libadwaita colours (blue, teal, green, yellow, orange, red, pink, purple, slate), default blue. The settings code sets `--accent-bg` on `<html>`. The sidebar, primary buttons and focus rings use it.
+- The sidebar sits on `--secondary`.
+- The Home header's theme toggle (`theme-toggle`) shows a sun in dark mode and a moon in light mode. It sets an explicit `light` or `dark` preference, so pressing it leaves `system` and the change survives a restart.
+- The accent is one of nine libadwaita colours (blue, teal, green, yellow, orange, red, pink, purple, slate), default blue. The settings code sets `--accent-bg` on `<html>`. Primary buttons and focus rings use it, and the open page's sidebar icon gets a light tint of it.
 - The carousel card uses `--accent-card`, the accent darkened in OKLab, so white body text reaches 4.5:1 on all nine accents. A unit test checks this.
 - Envelope colours are fixed per envelope and appear only inside the content panel.
 
@@ -143,7 +150,7 @@ One `reflections` row per month: `month` as `YYYY-MM` and its text. `save_reflec
 
 ## Profile
 
-The settings store's `profile` key holds `name`, `subtitle` and `photo`. The Overview header shows the name and subtitle and, when there is a photo, the picture; otherwise it shows the initials of the first and last name. Without a name it shows "?" and an "Add your name" link that opens Settings, Profile.
+The settings store's `profile` key holds `name`, `subtitle` and `photo`. The Home header shows a profile menu: the picture when there is a photo, otherwise the initials of the first and last name, or a person icon without a name. Its card shows the name and subtitle and a button, "Edit profile" or "Add your name", that opens Settings, Profile.
 
 The profile picture goes through `images.rs` under the reserved image id zero, so its files are `images/0.jpg` and `images/0-thumb.jpg` and never clash with a wish id. The Profile page uses the same crop tool as a wish image and stores only the cropped thumbnail for the header.
 
@@ -195,3 +202,4 @@ An e2e build's `today()` in `dates.ts` reads `window.__zaimuToday` when a scenar
 - 19 October 2026. The window's minimum size is 1024 × 640 while every screen is designed for 1366 × 768. A minimum of 1366 × 768 cannot fit on a 768-pixel-high screen with a status bar.
 - 20 October 2026, #1. A wish purchase takes money from the wish fund but is not a burn. Only entries with no `wish_id` count as burns, show the flame or appear in the Saved slide's "Burned R…".
 - 20 October 2026, #1. Money taken from savings cannot go to the Saving envelope, so a burn or a wish purchase always lowers the pots.
+- 18 November 2026, #20. The sidebar, Home header and Settings frame are a copy of `~/Code/app-shell`, shared with Allies and Taskflow. They are changed there and copied in with its `scripts/sync.sh`, never edited in `src/lib/components/shell/`.

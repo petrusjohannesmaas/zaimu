@@ -71,7 +71,7 @@ export async function launchApp() {
   });
   child.unref();
   appendFileSync(RELAUNCHED_PIDS, `${child.pid}\n`);
-  await waitFor(serverUp, 'the relaunched app');
+  await waitFor(serverUp, 'the relaunched app', 60_000);
   await browser.reloadSession();
   await $('main').waitForExist({ timeout: 20_000 });
 }

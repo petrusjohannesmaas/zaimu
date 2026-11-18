@@ -1,5 +1,5 @@
 import { Given, Then, When } from '@wdio/cucumber-framework';
-import { backend, chooseOption, openPage, settle } from './helpers';
+import { backend, chooseOption, settle } from './helpers';
 
 function pad(value: number): string {
   return String(value).padStart(2, '0');
@@ -45,13 +45,6 @@ async function setField(testid: string, value: string) {
   });
 }
 
-async function openSavings() {
-  await openPage('Settings');
-  await $('nav[aria-label="Settings sections"]').$('//button[normalize-space()="Savings"]').click();
-  await $('[data-testid="savings-general"]').waitForDisplayed({ timeout: 10_000 });
-  await settle();
-}
-
 async function addSaving(amount: string) {
   const saving = (await categories()).find((category) => category.name === 'Savings');
   if (!saving) throw new Error('No Savings category');
@@ -87,10 +80,6 @@ Given(/^a saving of "([^"]+)"$/, async (amount: string) => {
 
 Given(/^a burn of "([^"]+)" for "([^"]+)" with the note "([^"]+)"$/, async (amount: string, category: string, note: string) => {
   await addBurn(amount, category, note);
-});
-
-When('I open Settings, Savings', async () => {
-  await openSavings();
 });
 
 When(/^I show the "([^"]+)" carousel slide$/, async (name: string) => {
@@ -136,6 +125,12 @@ When('I save the burn', async () => {
       !(await $('[data-testid="burn-form"]').isExisting()) || (await $('[data-testid="burn-error"]').isExisting()),
     { timeout: 10_000, timeoutMsg: 'The burn form neither closed nor showed a reason' },
   );
+});
+
+Then('the burn overlay shows a message', async () => {
+  const message = await $('[data-testid="burn-overlay-message"]');
+  await message.waitForDisplayed({ timeout: 10_000 });
+  expect((await message.getText()).trim().length).toBeGreaterThan(0);
 });
 
 When('I close the burn overlay', async () => {

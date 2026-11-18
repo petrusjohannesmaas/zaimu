@@ -1,5 +1,5 @@
 import { Then, When } from '@wdio/cucumber-framework';
-import { chooseOption, openPage, settle } from './helpers';
+import { chooseOption, openSettingsSection, settle } from './helpers';
 
 async function fill(testid: string, value: string) {
   const input = await $(`[data-testid="${testid}"]`);
@@ -67,8 +67,7 @@ async function entryCategoryOptions(): Promise<string[]> {
 }
 
 When('I open Settings, Categories', async () => {
-  await openPage('Settings');
-  await $('nav[aria-label="Settings sections"]').$('//button[normalize-space()="Categories"]').click();
+  await openSettingsSection('unique');
   await $('[data-testid="categories-page"]').waitForDisplayed({ timeout: 10_000 });
 });
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Then, When } from '@wdio/cucumber-framework';
-import { openPage, settle } from './helpers';
+import { openSettingsSection, settle } from './helpers';
 
 function exportedPath(name: string): string {
   const dir = process.env.ZAIMU_E2E_DIR;
@@ -15,8 +15,7 @@ function rows(name: string): string[] {
 }
 
 When('I open Settings, Data', async () => {
-  await openPage('Settings');
-  await $('nav[aria-label="Settings sections"]').$('//button[normalize-space()="Data"]').click();
+  await openSettingsSection('data');
   await $('[data-testid="export-month"]').waitForDisplayed({ timeout: 10_000 });
 });
 

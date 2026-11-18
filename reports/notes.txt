@@ -19,5 +19,7 @@ OUT OF SCOPE
 - 19 October 2026 | #1 | Special savings account types. | Deferred.
 - 19 October 2026 | #1 | A 6-month spending chart. | The overview chart shows this month only.
 - 19 October 2026 | #1 | A "Later" list for wishes beyond the three active ones. | The three-wish limit is deliberate.
+- 18 November 2026 | #20 | Moving burn or rebalance actions to Home. | Both stay on the Savings page.
+- 18 November 2026 | #20 | The untracked image files in the project root (cat.png, chatgpt-images.png, grok-images.jpg, shot-20261027-230034.png, zaimu-logo.png). | Working files, kept out of every commit.
 DECISIONS
 NOTES

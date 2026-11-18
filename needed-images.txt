@@ -1,6 +1,6 @@
 Images for Zaimu
 
-Put them in src/assets/illustrations/ (app-icon.png goes in the project root). Until a file exists, the app shows a placeholder with the same name.
+Put them in src/assets/illustrations/. Until a file exists, the app shows a placeholder with the same name.
 
 Carousel and overlay images, transparent WebP, 640 x 480:
 - slide-spent.webp: the Spent slide.
@@ -10,8 +10,7 @@ Carousel and overlay images, transparent WebP, 640 x 480:
 - slide-insight.webp: all three observation slides and the slide for a month with no entries.
 - burn-savings.webp: the full-screen overlay shown when you burn savings. It should feel consoling, not alarming.
 
-App icon, PNG, 1024 x 1024:
-- app-icon.png: the sidebar logo and the launcher icon. Run "npm run tauri icon app-icon.png" to make the other sizes.
+The app icon is not drawn here. ~/Code/app-shell/scripts/make-logo.sh makes it from the black wallet icon (see logo-attribution.txt). Copy the result to app-icon.png and public/app-logo.png, then run "npm run tauri icon app-icon.png" to make the other sizes.
 
 The Top wish slide and the "Go buy it" overlay use the wish's own photo, so they need no file.
 

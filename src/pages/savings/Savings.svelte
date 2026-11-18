@@ -93,52 +93,55 @@
   }
 </script>
 
-<div class="max-w-2xl space-y-8">
-  <section>
-    <h2 class="text-lg font-medium">Savings pots</h2>
-    <p class="mt-1 text-sm text-muted-foreground">Every saving splits 40% to the wish fund and 60% to general savings.</p>
-    <div class="mt-3 grid grid-cols-2 gap-4">
-      <div class="rounded-xl bg-muted px-4 py-3">
-        <p class="text-xs text-muted-foreground">General savings</p>
-        <p class="mt-1 text-2xl font-semibold" data-testid="savings-general">{formatMoney(pots.generalCents)}</p>
+<section class="p-8" data-testid="savings-page">
+  <h1 class="text-2xl font-semibold">Savings</h1>
+  <div class="mt-8 max-w-2xl space-y-8">
+    <section>
+      <h2 class="text-lg font-medium">Savings pots</h2>
+      <p class="mt-1 text-sm text-muted-foreground">Every saving splits 40% to the wish fund and 60% to general savings.</p>
+      <div class="mt-3 grid grid-cols-2 gap-4">
+        <div class="rounded-xl bg-muted px-4 py-3">
+          <p class="text-xs text-muted-foreground">General savings</p>
+          <p class="mt-1 text-2xl font-semibold" data-testid="savings-general">{formatMoney(pots.generalCents)}</p>
+        </div>
+        <div class="rounded-xl bg-muted px-4 py-3">
+          <p class="text-xs text-muted-foreground">Wish fund</p>
+          <p class="mt-1 text-2xl font-semibold" data-testid="savings-wish-fund">{formatMoney(pots.wishFundCents)}</p>
+        </div>
       </div>
-      <div class="rounded-xl bg-muted px-4 py-3">
-        <p class="text-xs text-muted-foreground">Wish fund</p>
-        <p class="mt-1 text-2xl font-semibold" data-testid="savings-wish-fund">{formatMoney(pots.wishFundCents)}</p>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section>
-    <h2 class="text-lg font-medium">Burn savings</h2>
-    <p class="mt-1 text-sm text-muted-foreground">For a real need that cannot wait. General savings go first, then the wish fund.</p>
-    <Button class="mt-3" data-testid="burn-savings-button" disabled={!loaded || total === 0} onclick={openBurn}>
-      <Flame />
-      Burn savings
-    </Button>
-    {#if loaded && total === 0}
-      <p class="mt-3 text-sm text-muted-foreground" data-testid="zero-savings-message">
-        No savings to draw on right now. Log it as an ordinary Surprise entry instead.
-      </p>
-      <Button class="mt-2" variant="outline" data-testid="log-surprise-entry" onclick={openSurprise}>
-        Log a Surprise entry
+    <section>
+      <h2 class="text-lg font-medium">Burn savings</h2>
+      <p class="mt-1 text-sm text-muted-foreground">For a real need that cannot wait. General savings go first, then the wish fund.</p>
+      <Button class="mt-3" data-testid="burn-savings-button" disabled={!loaded || total === 0} onclick={openBurn}>
+        <Flame />
+        Burn savings
       </Button>
+      {#if loaded && total === 0}
+        <p class="mt-3 text-sm text-muted-foreground" data-testid="zero-savings-message">
+          No savings to draw on right now. Log it as an ordinary Surprise entry instead.
+        </p>
+        <Button class="mt-2" variant="outline" data-testid="log-surprise-entry" onclick={openSurprise}>
+          Log a Surprise entry
+        </Button>
+      {/if}
+    </section>
+
+    <section>
+      <h2 class="text-lg font-medium">Rebalance</h2>
+      <p class="mt-1 text-sm text-muted-foreground">Move both pots back to a 40/60 split.</p>
+      <Button class="mt-3" variant="outline" data-testid="rebalance-button" disabled={!loaded || total === 0} onclick={openRebalance}>
+        <Scale />
+        Rebalance savings
+      </Button>
+    </section>
+
+    {#if error}
+      <p class="text-sm text-destructive" role="alert" data-testid="savings-error">{error}</p>
     {/if}
-  </section>
-
-  <section>
-    <h2 class="text-lg font-medium">Rebalance</h2>
-    <p class="mt-1 text-sm text-muted-foreground">Move both pots back to a 40/60 split.</p>
-    <Button class="mt-3" variant="outline" data-testid="rebalance-button" disabled={!loaded || total === 0} onclick={openRebalance}>
-      <Scale />
-      Rebalance savings
-    </Button>
-  </section>
-
-  {#if error}
-    <p class="text-sm text-destructive" role="alert" data-testid="savings-error">{error}</p>
-  {/if}
-</div>
+  </div>
+</section>
 
 <Overlay bind:open={burnOpen} title="Burn savings">
   <img src={burnImage} alt="" class="h-56 w-auto max-w-full object-contain" />
