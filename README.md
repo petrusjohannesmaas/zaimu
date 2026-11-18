@@ -4,6 +4,13 @@ A personal money diary based on the Kakeibo method, built as a Tauri 2 desktop a
 
 `DESIGN.md` describes how the app works: the stack, the data model, the savings rules and the test commands.
 
+## App shell
+
+- The sidebar, Home header and Settings frame are a copy of the shared shell in `~/Code/app-shell`, also used by Allies and Taskflow. Change them there and copy them in with its `scripts/sync.sh`, never in `src/lib/components/shell/`.
+- The sidebar holds Home, Entries, Wishlist, Savings and Settings. Savings is its own page, not a tab in Settings.
+- The Home header has the title, the month switcher, the Add entry button, the streak, the theme toggle and the profile menu. Add entry opens the same form as Ctrl+N.
+- `DESIGN.md` has the detail, under "Window and app identity", "Streak" and "Profile".
+
 ## Running it
 
 ```bash
