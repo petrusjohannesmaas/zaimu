@@ -127,6 +127,12 @@ When('I save the burn', async () => {
   );
 });
 
+Then('the burn overlay shows a message', async () => {
+  const message = await $('[data-testid="burn-overlay-message"]');
+  await message.waitForDisplayed({ timeout: 10_000 });
+  expect((await message.getText()).trim().length).toBeGreaterThan(0);
+});
+
 When('I close the burn overlay', async () => {
   await $('[data-testid="burn-close"]').click();
   await browser.waitUntil(async () => !(await $('[data-testid="overlay"]').isExisting()), {

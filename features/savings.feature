@@ -19,6 +19,7 @@ Feature: Savings
     And I log what the burn paid for
     And I enter a burn of "500.00" for "Repairs" with the note "Bike repair"
     And I save the burn
+    Then the burn overlay shows a message
     Then the savings pots show "R100.00" and "R400.00"
     When I close the burn overlay
     And I open the "Entries" page
