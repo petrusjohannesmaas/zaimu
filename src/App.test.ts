@@ -13,7 +13,7 @@ describe('App', () => {
 
   it("Home's Add entry opens the entry form", async () => {
     mockIPC((command) => {
-      if (command === 'list_entries' || command === 'list_wishes' || command === 'list_categories') return [];
+      if (command === 'list_entries' || command === 'list_wishes' || command === 'list_categories' || command === 'ready_wishes') return [];
       if (command === 'savings_summary') return { generalCents: 0, wishFundCents: 0 };
       return undefined;
     });
