@@ -74,7 +74,7 @@
     </p>
   {/if}
   {#if page === 'overview'}
-    <Overview visit={visit} onnavigate={navigate} onopensettings={openSettings} />
+    <Overview visit={visit} onnavigate={navigate} onopensettings={openSettings} onaddentry={() => (entryFormOpen = true)} />
   {:else if page === 'entries'}
     <Entries />
   {:else if page === 'wishlist'}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronLeft, ChevronRight, Flame } from '@lucide/svelte';
+  import { ChevronLeft, ChevronRight, Flame, Plus } from '@lucide/svelte';
   import { api, type Entry, type MonthSummary, type Pots, type StreakSummary, type TithingSummary, type Wish } from '$lib/api';
   import { Button } from '$lib/components/ui/button';
   import { today } from '$lib/dates';
@@ -17,8 +17,9 @@
   import StreakCalendar from './StreakCalendar.svelte';
   import TithingBlock from './TithingBlock.svelte';
 
-  let { onnavigate, onopensettings = () => {}, visit = 0 }: {
+  let { onnavigate, onopensettings = () => {}, onaddentry = () => {}, visit = 0 }: {
     onnavigate: (page: Page) => void;
+    onaddentry?: () => void;
     onopensettings?: (section: SettingsSection) => void;
     visit?: number;
   } = $props();
@@ -174,6 +175,10 @@
         <ChevronRight />
       </Button>
     </div>
+    <Button class="ml-auto" data-testid="overview-add-entry" onclick={onaddentry}>
+      <Plus />
+      Add entry
+    </Button>
   </HomeHeader>
 
   <ReflectionCard month={month} />

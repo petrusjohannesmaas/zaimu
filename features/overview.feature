@@ -50,3 +50,19 @@ Feature: Overview
     Then the carousel stays on the same slide
     When I move the pointer off the carousel
     Then the carousel moves to the next slide
+
+  Scenario: Adding an entry from Home
+    When I open the "Home" page
+    And I click Add entry on Home
+    And I enter an amount of "45.00" and a note of "Coffee"
+    And I choose the "Coffee" category
+    Then the envelope is "Want"
+    When I save the entry
+    Then "Coffee" shows in Recent entries
+
+  Scenario: The Home header fits the smallest window
+    Given it is 15 September 2026
+    When I set the window to 1024 by 640
+    Then the Home header shows "September 2026" and Add entry in one row without overlap
+    When I set the window to 1366 by 768
+    Then the Home header shows "September 2026" and Add entry in one row without overlap

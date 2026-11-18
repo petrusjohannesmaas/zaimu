@@ -211,3 +211,56 @@ Then('the carousel moves to the next slide', async () => {
     timeoutMsg: 'The carousel did not start moving again',
   });
 });
+
+When('I click Add entry on Home', async () => {
+  await (await $('[data-testid="overview-add-entry"]')).click();
+});
+
+Then(/^"([^"]+)" shows in Recent entries$/, async (note: string) => {
+  await browser.waitUntil(
+    () =>
+      browser.execute((wanted) => {
+        const rows = [...document.querySelectorAll<HTMLElement>('[data-testid="recent-entry"]')];
+        return rows.some((row) => row.textContent?.includes(wanted));
+      }, note),
+    { timeout: 10_000, timeoutMsg: `${note} did not show in Recent entries` },
+  );
+});
+
+Then(/^the Home header shows "([^"]+)" and Add entry in one row without overlap$/, async (month: string) => {
+  await browser.waitUntil(async () => (await monthText()) === month, {
+    timeout: 10_000,
+    timeoutMsg: `The Home header did not show ${month}`,
+  });
+  await $('[data-testid="overview-add-entry"]').waitForDisplayed({ timeout: 10_000 });
+  const boxes = await browser.execute(() => {
+    const header = document.querySelector('[data-testid="home-header"]');
+    if (!header) throw new Error('No Home header');
+    const leaves = [
+      header.querySelector('h1'),
+      ...['overview-month', 'overview-add-entry', 'overview-streak', 'theme-toggle', 'profile-menu'].map((id) =>
+        header.querySelector(`[data-testid="${id}"]`),
+      ),
+    ];
+    return leaves.map((element, index) => {
+      if (!element) throw new Error(`Header item ${index} is missing`);
+      const box = element.getBoundingClientRect();
+      return { index, top: box.top, bottom: box.bottom, left: box.left, right: box.right };
+    });
+  });
+  // Items of different heights are centred on one line, so one row means one
+  // shared vertical centre.
+  const centres = boxes.map((box) => (box.top + box.bottom) / 2);
+  if (Math.max(...centres) - Math.min(...centres) > 2) {
+    throw new Error(`The Home header wraps onto more than one row: ${JSON.stringify(boxes)}`);
+  }
+  for (let first = 0; first < boxes.length; first += 1) {
+    for (let second = first + 1; second < boxes.length; second += 1) {
+      const a = boxes[first];
+      const b = boxes[second];
+      if (a.left < b.right - 0.5 && b.left < a.right - 0.5) {
+        throw new Error(`Header items ${first} and ${second} overlap: ${JSON.stringify([a, b])}`);
+      }
+    }
+  }
+});

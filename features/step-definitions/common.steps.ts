@@ -206,8 +206,8 @@ Then('the pages are centred between the logo and the bottom icons', async () => 
   }
 });
 
-When('I set the window to 1366 by 768', async () => {
-  await browser.setWindowSize(1366, 768);
+When(/^I set the window to (\d+) by (\d+)$/, async (width: string, height: string) => {
+  await browser.setWindowSize(Number(width), Number(height));
   await settle();
 });
 

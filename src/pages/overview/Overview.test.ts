@@ -123,6 +123,25 @@ describe('Overview', () => {
     expect(onnavigate).toHaveBeenCalledWith('entries');
   });
 
+  it('the header reads Home, the month, Add entry, then the icons', async () => {
+    backend(summary(), []);
+    render(Overview, { onnavigate: () => {} });
+
+    const header = screen.getByTestId('home-header');
+    const order = [
+      header.querySelector('h1'),
+      screen.getByTestId('overview-month'),
+      screen.getByTestId('overview-add-entry'),
+      screen.getByTestId('overview-streak'),
+      screen.getByTestId('theme-toggle'),
+      screen.getByTestId('profile-menu'),
+    ] as Element[];
+    for (let index = 0; index < order.length - 1; index += 1) {
+      expect(order[index].compareDocumentPosition(order[index + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(header.querySelector('h1')?.textContent).toBe('Home');
+  });
+
   it('shows the empty-month slide when nothing is logged', async () => {
     backend(summary({ entryCount: 0, spentCents: 0, topCategories: [], envelopes: [] }), []);
     render(Overview, { onnavigate: () => {} });
