@@ -1,37 +1,73 @@
-# Zaimu
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" alt="Zaimu logo" width="96" height="96">
+</p>
 
-A personal money diary based on the Kakeibo method, built as a Tauri 2 desktop app for Debian. Each entry goes into one of four envelopes: Need, Want, Saving or Surprise. Savings fill two pots, and one of them funds a wishlist of up to three items.
+<h1 align="center">Zaimu</h1>
 
-`DESIGN.md` describes how the app works: the stack, the data model, the savings rules and the test commands.
+<p align="center">A personal money diary for the Linux desktop, based on the Japanese Kakeibo budgeting method.</p>
 
-## App shell
+## What it does
 
-- The sidebar, Home header and Settings frame are a copy of the shared shell in `~/Code/app-shell`, also used by Allies and Taskflow. Change them there and copy them in with its `scripts/sync.sh`, never in `src/lib/components/shell/`.
-- The sidebar holds Home, Entries, Wishlist, Savings and Settings. Savings is its own page, not a tab in Settings.
-- The Home header has the title, the month switcher, the Add entry button, the streak, the theme toggle and the profile menu. Add entry opens the same form as Ctrl+N.
-- `DESIGN.md` has the detail, under "Window and app identity", "Streak" and "Profile".
+You type each entry by hand and put it in one of four envelopes: Need, Want, Saving or Surprise. Income has no envelope. Your savings fund a wishlist, so each amount you save brings you closer to something you want.
 
-## Running it
+- Home shows the month: spending by envelope, what you saved, your recent entries and a prompt to reflect on the month before.
+- Each Saving entry splits 40% into a wish fund and 60% into general savings. You can rebalance the two pots back to 40/60.
+- The wishlist holds up to three items. The wish fund fills them in order, and Zaimu tells you when one is fully funded.
+- The streak counts the days on which you recorded an entry or marked "Nothing spent".
+- Settings, Data exports one month or every entry as CSV.
+- `Ctrl + N` adds an entry from anywhere in the app.
+
+Amounts show in rand, as `R1,234.56`.
+
+## Install
+
+Download the latest `.deb` from [Releases](https://github.com/petrusjohannesmaas/zaimu/releases/latest) and install it:
+
+```bash
+sudo apt install ./Zaimu_*_amd64.deb
+```
+
+## Your data
+
+Everything is in `~/.local/share/com.petrusjohannesmaas.zaimu/`:
+
+```
+zaimu.db     the SQLite database
+images/      wish pictures and your profile picture
+backups/     a copy of the database from each of the last 7 days
+```
+
+## Build from source
+
+You need Node.js, Rust and the Tauri build dependencies. On Debian or Ubuntu:
+
+```bash
+sudo apt install build-essential curl file libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev patchelf
+```
+
+Then:
 
 ```bash
 npm install
-npm run desktop:bundle   # builds a release bundle in ~/bundles/zaimu/ on runner
-desktop-pull zaimu       # on the laptop, installs it and backs up the data
+npm run tauri dev                      # run the app with hot reload
+npm run tauri build -- --bundles deb   # build a .deb in src-tauri/target/release/bundle/deb/
 ```
-
-Zaimu then opens from the launcher. Its data lives in `~/.local/share/com.petrusjohannesmaas.zaimu/`. To install on the machine that built it instead, use `npm run desktop:install`.
 
 ## Tests
 
 ```bash
-cargo test --manifest-path src-tauri/Cargo.toml
-npm test
-npm run test:e2e
+npm test                                         # frontend unit and component tests (Vitest)
+npm run test:e2e                                 # the scenarios in features/, against a debug build
+cargo test --manifest-path src-tauri/Cargo.toml  # Rust tests
 ```
 
-## Other files
+The end-to-end tests open real windows and need `xvfb` when no display is available.
 
-- `UI-REFERENCE.webp`: the layout the overview follows
-- `needed-images.txt`: the illustrations the app needs
-- `logo-attribution.txt`: the credit for the wallet icon, shown in Settings, Info
-- `reports/notes.txt`: what is deferred and out of scope
+## Built with
+
+- Tauri 2 and Rust, with SQLite
+- Svelte 5 and TypeScript
+- Tailwind CSS 4 and shadcn-svelte
+- Vitest, WebdriverIO and Cucumber
+
+`DESIGN.md` describes the data model and the savings rules.
