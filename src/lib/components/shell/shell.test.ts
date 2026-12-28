@@ -171,3 +171,13 @@ describe('initials', () => {
     expect(initials('  ')).toBe('');
   });
 });
+
+describe('Select', () => {
+  // WebKitGTK cuts off the text of a <select> that keeps its native look, and
+  // jsdom has no layout to show it, so this checks the source instead.
+  it('is the only place in the app with a <select> element', () => {
+    const sources = import.meta.glob<string>('/src/**/*.svelte', { query: '?raw', import: 'default', eager: true });
+    const withSelect = Object.keys(sources).filter((path) => /<select[\s>]/.test(sources[path]));
+    expect(withSelect).toEqual(['/src/lib/components/shell/Select.svelte']);
+  });
+});

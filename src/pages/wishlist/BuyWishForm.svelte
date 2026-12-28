@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Select } from '$lib/components/shell';
   import { onMount, tick, untrack } from 'svelte';
   import * as Dialog from '$lib/components/ui/dialog';
   import { Button } from '$lib/components/ui/button';
@@ -124,31 +125,29 @@
           </div>
           <div class="space-y-1.5">
             <Label for="buy-envelope">Envelope</Label>
-            <select
+            <Select
               id="buy-envelope"
               data-testid="buy-envelope"
-              class="border-input bg-transparent h-8 w-full min-w-0 rounded-lg border px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               bind:value={envelope}
             >
               {#each SPENDING_ENVELOPES as item (item.id)}
                 <option value={item.id}>{item.name}</option>
               {/each}
-            </select>
+            </Select>
           </div>
         </div>
 
         <div class="space-y-1.5">
           <Label for="buy-category">Category</Label>
-          <select
+          <Select
             id="buy-category"
             data-testid="buy-category"
-            class="border-input bg-transparent h-8 w-full min-w-0 rounded-lg border px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             bind:value={categoryId}
           >
             {#each options as category (category.id)}
               <option value={category.id}>{category.name}</option>
             {/each}
-          </select>
+          </Select>
         </div>
 
         <div class="rounded-xl bg-muted px-4 py-3 text-sm">
