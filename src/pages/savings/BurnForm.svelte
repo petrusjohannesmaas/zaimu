@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Select } from '$lib/components/shell';
   import { onMount } from 'svelte';
   import * as Dialog from '$lib/components/ui/dialog';
   import { Button } from '$lib/components/ui/button';
@@ -158,10 +159,9 @@
           </div>
           <div class="space-y-1.5">
             <Label for="burn-category">Category</Label>
-            <select
+            <Select
               id="burn-category"
               data-testid="burn-category"
-              class="border-input h-8 w-full min-w-0 rounded-lg border bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               bind:value={categoryId}
               onchange={chooseCategory}
               disabled={stored}
@@ -169,23 +169,22 @@
               {#each options as category (category.id)}
                 <option value={category.id}>{category.name}</option>
               {/each}
-            </select>
+            </Select>
           </div>
         </div>
 
         <div class="space-y-1.5">
           <Label for="burn-envelope">Envelope</Label>
-          <select
+          <Select
             id="burn-envelope"
             data-testid="burn-envelope"
-            class="border-input h-8 w-full min-w-0 rounded-lg border bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             bind:value={envelope}
             disabled={stored}
           >
             {#each SPENDING_ENVELOPES as item (item.id)}
               <option value={item.id}>{item.name}</option>
             {/each}
-          </select>
+          </Select>
         </div>
 
         <div class="space-y-1.5">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Select } from '$lib/components/shell';
   import { ChevronLeft, ChevronRight, Flame, Plus, Search, Star } from '@lucide/svelte';
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
@@ -95,8 +96,8 @@
   </div>
 
   <div class="mt-6 flex flex-wrap items-center gap-3">
-    <select
-      class="border-input h-8 rounded-lg border bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+    <Select
+      class="w-auto"
       aria-label="Filter by envelope"
       data-testid="filter-envelope"
       bind:value={filters.envelope}
@@ -105,9 +106,9 @@
       {#each ENVELOPES as item (item.id)}
         <option value={item.id}>{item.name}</option>
       {/each}
-    </select>
-    <select
-      class="border-input h-8 rounded-lg border bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+    </Select>
+    <Select
+      class="w-auto"
       aria-label="Filter by category"
       data-testid="filter-category"
       bind:value={filters.categoryId}
@@ -116,7 +117,7 @@
       {#each categories as category (category.id)}
         <option value={category.id}>{category.name}</option>
       {/each}
-    </select>
+    </Select>
     <div class="relative min-w-56 flex-1">
       <Search class="absolute top-2 left-2.5 size-4 text-muted-foreground" />
       <Input class="pl-8" placeholder="Search notes" aria-label="Search notes" data-testid="filter-search" bind:value={filters.search} />

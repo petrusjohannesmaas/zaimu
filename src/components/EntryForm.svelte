@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Select } from '$lib/components/shell';
   import { onMount, tick, untrack } from 'svelte';
   import * as Dialog from '$lib/components/ui/dialog';
   import { Button } from '$lib/components/ui/button';
@@ -218,10 +219,9 @@
         </div>
         <div class="space-y-1.5">
           <Label for="entry-category">Category</Label>
-          <select
+          <Select
             id="entry-category"
             data-testid="entry-category"
-            class="border-input bg-transparent h-8 w-full min-w-0 rounded-lg border px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             bind:value={categoryId}
             onchange={chooseCategory}
             disabled={stored}
@@ -229,24 +229,23 @@
             {#each options as category (category.id)}
               <option value={category.id}>{category.name}</option>
             {/each}
-          </select>
+          </Select>
         </div>
       </div>
 
       {#if kind === 'spent'}
         <div class="space-y-1.5">
           <Label for="entry-envelope">Envelope</Label>
-          <select
+          <Select
             id="entry-envelope"
             data-testid="entry-envelope"
-            class="border-input bg-transparent h-8 w-full min-w-0 rounded-lg border px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             bind:value={envelope}
             disabled={stored}
           >
             {#each ENVELOPES as item (item.id)}
               <option value={item.id}>{item.name}</option>
             {/each}
-          </select>
+          </Select>
         </div>
       {/if}
 

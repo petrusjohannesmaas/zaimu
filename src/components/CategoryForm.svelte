@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Select } from '$lib/components/shell';
   import * as Dialog from '$lib/components/ui/dialog';
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
@@ -105,16 +106,15 @@
       {#if kind === 'spending'}
         <div class="space-y-1.5">
           <Label for="category-envelope">Default envelope</Label>
-          <select
+          <Select
             id="category-envelope"
             data-testid="category-envelope"
-            class="border-input bg-transparent h-8 w-full min-w-0 rounded-lg border px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             bind:value={envelope}
           >
             {#each ENVELOPES as item (item.id)}
               <option value={item.id}>{item.name}</option>
             {/each}
-          </select>
+          </Select>
         </div>
       {/if}
 
